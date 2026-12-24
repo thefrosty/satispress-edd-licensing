@@ -23,8 +23,9 @@ class DownloadSettingsTest extends WP_UnitTestCase
             register_post_type(ComposerSettings::POST_TYPE);
         }
 
-        (new DownloadSettings())->addHooks();
-        do_action('init');
+        // Run the provider's init callback alone: firing `init` again would re-run every plugin's init hooks.
+        $register = new \ReflectionMethod(DownloadSettings::class, 'register');
+        $register->invoke(new DownloadSettings());
     }
 
     public function testMetaKeysAreRegistered(): void

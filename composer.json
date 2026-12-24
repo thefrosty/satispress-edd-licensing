@@ -20,6 +20,13 @@
     },
     "sort-packages": true
   },
+  "repositories": [
+    {
+      "name": "wp-packages",
+      "type": "composer",
+      "url": "https://repo.wp-packages.org"
+    }
+  ],
   "require": {
     "php": "^8.4",
     "composer/installers": "^2.3",
@@ -33,6 +40,7 @@
     "thefrosty/satispress": "^4.1",
     "thefrosty/wp-utilities-dev": "dev-main",
     "wp-phpunit/wp-phpunit": "^7.1",
+    "wp-plugin/easy-digital-downloads": "^3.5",
     "yoast/phpunit-polyfills": "^4.0"
   },
   "autoload": {

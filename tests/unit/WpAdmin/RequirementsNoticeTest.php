@@ -19,6 +19,10 @@ class RequirementsNoticeTest extends WP_UnitTestCase
     public function testNoticesRenderOnAdminNoticeHooks(): void
     {
         $this->setAdministrator();
+
+        // Only this notice: EDD's own notices need the full admin. Hooks are restored after each test.
+        remove_all_actions('admin_notices');
+        remove_all_actions('network_admin_notices');
         (new RequirementsNotice(self::ERRORS))->addHooks();
 
         foreach (['admin_notices', 'network_admin_notices'] as $hook) {

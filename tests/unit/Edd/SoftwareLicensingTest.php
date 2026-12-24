@@ -9,6 +9,8 @@ use WP_UnitTestCase;
 
 /**
  * Tests for reading a download's current release from Software Licensing.
+ *
+ * EDD only returns files for `download` posts.
  * @package TheFrosty\Tests\SatisPressEddLicensing\Edd
  */
 class SoftwareLicensingTest extends WP_UnitTestCase
@@ -21,7 +23,7 @@ class SoftwareLicensingTest extends WP_UnitTestCase
 
     public function testReadsVersionAndUpgradeFile(): void
     {
-        $download_id = self::factory()->post->create();
+        $download_id = self::factory()->post->create(['post_type' => 'download']);
         update_post_meta($download_id, SoftwareLicensing::META_VERSION, '2.3.1');
         update_post_meta($download_id, 'edd_download_files', self::FILES);
         update_post_meta($download_id, SoftwareLicensing::META_UPGRADE_FILE_KEY, 4);
@@ -33,7 +35,7 @@ class SoftwareLicensingTest extends WP_UnitTestCase
 
     public function testFallsBackToTheFirstFile(): void
     {
-        $download_id = self::factory()->post->create();
+        $download_id = self::factory()->post->create(['post_type' => 'download']);
         update_post_meta($download_id, 'edd_download_files', self::FILES);
 
         $this->assertSame('https://example.com/docs.pdf', (new SoftwareLicensing())->getFileUrl($download_id));
@@ -41,7 +43,7 @@ class SoftwareLicensingTest extends WP_UnitTestCase
 
     public function testNoFilesOrVersion(): void
     {
-        $download_id = self::factory()->post->create();
+        $download_id = self::factory()->post->create(['post_type' => 'download']);
         $licensing = new SoftwareLicensing();
 
         $this->assertSame('', $licensing->getVersion($download_id));
