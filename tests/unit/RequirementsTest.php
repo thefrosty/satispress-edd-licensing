@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPressEddLicensing;
 
+use MockAction;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use TheFrosty\SatisPressEddLicensing\Requirements;
 use WP_UnitTestCase;
+use function add_filter;
 
 /**
  * Tests for the SatisPress, EDD and Software Licensing checks.
@@ -56,6 +58,21 @@ class RequirementsTest extends WP_UnitTestCase
     public function testSatisPress5IsAccepted(string $version): void
     {
         $this->assertTrue($this->getRequirements($version, true, true)->areMet());
+    }
+
+    /**
+     * WordPress reports translations that are loaded before `init`, and the requirements are checked before that.
+     */
+    public function testCheckingDoesNotTranslate(): void
+    {
+        $translations = new MockAction();
+        add_filter('gettext_satispress-edd-licensing', [$translations, 'filter']);
+
+        $this->assertFalse($this->getRequirements(null, false, false)->areMet());
+        $this->assertSame(0, $translations->get_call_count());
+
+        $this->getRequirements(null, false, false)->getErrors();
+        $this->assertSame(3, $translations->get_call_count());
     }
 
     private function getRequirements(?string $version, bool $edd, bool $licensing): Requirements

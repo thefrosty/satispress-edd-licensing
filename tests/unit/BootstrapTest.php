@@ -14,7 +14,6 @@ use ReflectionProperty;
 use TheFrosty\SatisPressEddLicensing\Bootstrap;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
-use TheFrosty\WpUtilities\WpAdmin\AddPluginIcons;
 use TheFrosty\WpUtilities\WpAdmin\DisablePluginAutoUpdates;
 use TheFrosty\WpUtilities\WpAdmin\DisablePluginUpdateCheck;
 use WP_UnitTestCase;
@@ -105,7 +104,7 @@ class BootstrapTest extends WP_UnitTestCase
 
         $this->assertFileExists(dirname(__DIR__, 2) . '/assets/icon.svg');
         $this->assertSame(
-            [AddPluginIcons::ICON_SVG => $plugin->getUrl('assets/icon.svg')],
+            [Bootstrap::ICON_SVG => $plugin->getUrl('assets/icon.svg')],
             $updates->response[$basename]->icons
         );
     }

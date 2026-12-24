@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPressEddLicensing\WpAdmin;
 
+use TheFrosty\SatisPressEddLicensing\Requirements;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\RequirementsNotice;
 use WP_UnitTestCase;
 
@@ -23,7 +24,7 @@ class RequirementsNoticeTest extends WP_UnitTestCase
         // Only this notice: EDD's own notices need the full admin. Hooks are restored after each test.
         remove_all_actions('admin_notices');
         remove_all_actions('network_admin_notices');
-        (new RequirementsNotice(self::ERRORS))->addHooks();
+        (new RequirementsNotice($this->getRequirements()))->addHooks();
 
         foreach (['admin_notices', 'network_admin_notices'] as $hook) {
             \ob_start();
@@ -53,6 +54,27 @@ class RequirementsNoticeTest extends WP_UnitTestCase
     }
 
     /**
+     * Requirements with the test's messages.
+     */
+    private function getRequirements(): Requirements
+    {
+        return new class (self::ERRORS) extends Requirements {
+
+            /**
+             * @param string[] $errors Messages.
+             */
+            public function __construct(private readonly array $errors)
+            {
+            }
+
+            public function getErrors(): array
+            {
+                return $this->errors;
+            }
+        };
+    }
+
+    /**
      * Log in as a user who can activate plugins: on multisite, only super admins can.
      */
     private function setAdministrator(): void
@@ -69,7 +91,7 @@ class RequirementsNoticeTest extends WP_UnitTestCase
     private function render(): string
     {
         \ob_start();
-        (new RequirementsNotice(self::ERRORS))->render();
+        (new RequirementsNotice($this->getRequirements()))->render();
 
         return (string)\ob_get_clean();
     }
