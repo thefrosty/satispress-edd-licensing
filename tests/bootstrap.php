@@ -1,6 +1,7 @@
 <?php declare(strict_types=1);
 
 require dirname(__DIR__) . '/vendor/autoload.php';
+require __DIR__ . '/unit/Fixtures/edd-functions.php';
 
 $_tests_dir = getenv('WP_TESTS_DIR') ?: getenv('WP_PHPUNIT__DIR');
 

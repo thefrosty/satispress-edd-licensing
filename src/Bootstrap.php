@@ -7,6 +7,11 @@ namespace TheFrosty\SatisPressEddLicensing;
 use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use Dwnload\EddSoftwareLicenseManager\Edd\LicenseManager;
 use Dwnload\EddSoftwareLicenseManager\Edd\PluginUpdater;
+use TheFrosty\SatisPressEddLicensing\Edd\ComposerDownloads;
+use TheFrosty\SatisPressEddLicensing\Edd\ComposerSettings;
+use TheFrosty\SatisPressEddLicensing\Edd\SoftwareLicensing;
+use TheFrosty\SatisPressEddLicensing\Integration\PackageSource;
+use TheFrosty\SatisPressEddLicensing\WpAdmin\DownloadSettings;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\RequirementsNotice;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
@@ -62,6 +67,12 @@ class Bootstrap
 
             return $plugin;
         }
+
+        $settings = new ComposerSettings();
+
+        $plugin
+            ->add(new DownloadSettings())
+            ->add(new PackageSource(new ComposerDownloads($settings), $settings, new SoftwareLicensing()));
 
         if (is_admin()) {
             self::addLicensing($plugin, $file);
