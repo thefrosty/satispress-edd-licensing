@@ -11,11 +11,11 @@ use function edd_software_licensing;
 use function function_exists;
 use function in_array;
 use function is_int;
+use function is_numeric;
 use function is_object;
 use function is_string;
 use function strtotime;
 use function time;
-use function is_numeric;
 
 /**
  * Looks up EDD Software Licensing licenses and decides which downloads they cover.
@@ -62,24 +62,6 @@ class Licenses
     }
 
     /**
-     * Whether a license that isn't lifetime is past its `expiration` (a timestamp, or a date string).
-     * @param object $license An `EDD_SL_License`.
-     * @return bool
-     */
-    protected function isPastExpiration(object $license): bool
-    {
-        if (!empty($license->is_lifetime) || empty($license->expiration)) {
-            return false;
-        }
-
-        $expiration = is_numeric($license->expiration)
-            ? (int)$license->expiration
-            : strtotime((string)$license->expiration);
-
-        return $expiration !== false && $expiration < time();
-    }
-
-    /**
      * IDs of the downloads the license covers: its own, and its valid bundle children's.
      * @param object $license An `EDD_SL_License`.
      * @return int[]
@@ -97,6 +79,24 @@ class Licenses
         }
 
         return array_values(array_unique(array_filter($ids)));
+    }
+
+    /**
+     * Whether a license that isn't lifetime is past its `expiration` (a timestamp, or a date string).
+     * @param object $license An `EDD_SL_License`.
+     * @return bool
+     */
+    protected function isPastExpiration(object $license): bool
+    {
+        if (!empty($license->is_lifetime) || empty($license->expiration)) {
+            return false;
+        }
+
+        $expiration = is_numeric($license->expiration)
+            ? (int)$license->expiration
+            : strtotime((string)$license->expiration);
+
+        return $expiration !== false && $expiration < time();
     }
 
     /**
