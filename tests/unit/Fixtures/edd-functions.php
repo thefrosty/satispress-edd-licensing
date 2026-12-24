@@ -20,3 +20,13 @@ if (!function_exists('edd_get_download_files')) {
         return is_array($files) ? $files : [];
     }
 }
+
+if (!function_exists('edd_software_licensing')) {
+    /**
+     * EDD Software Licensing's main instance.
+     */
+    function edd_software_licensing(): \TheFrosty\Tests\SatisPressEddLicensing\Fixtures\FakeSoftwareLicensing
+    {
+        return new \TheFrosty\Tests\SatisPressEddLicensing\Fixtures\FakeSoftwareLicensing();
+    }
+}

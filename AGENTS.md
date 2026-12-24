@@ -24,6 +24,10 @@ It runs on the store, next to SatisPress, Easy Digital Downloads and EDD Softwar
 - `src/Edd/SoftwareLicensing.php`: the download's version (`_edd_sl_version`) and upgrade file (`_edd_sl_upgrade_file_key` into `edd_get_download_files()`).
 - `src/Repository/EddDownloads.php`: a SatisPress repository of the served downloads. `src/Release/EddFileArchiver.php` copies each new version's file into SatisPress storage, from disk when it's in uploads (EDD's folder refuses web requests).
 - `src/Integration/PackageSource.php`: on `satispress_compose`, adds the repository to SatisPress' `repository.managed`, and keeps its archives through `satispress_is_orphaned_package`.
+- `src/Authentication/LicenseServer.php`: a SatisPress authentication server for HTTP Basic credentials with the license key as the username and `license` as the password. `src/Edd/Licenses.php` looks keys up with `edd_software_licensing()->get_license()`: `active` and `inactive` licenses that aren't past their expiration date are valid, and valid bundle children add their downloads.
+- `src/Authentication/LicenseContext.php` holds the covered download IDs for the request; `src/Authentication/LicensePermissions.php` gives the service user SatisPress' view and download capabilities, and maps `satispress_view_package` / `satispress_download_package` to `do_not_allow` for packages the license doesn't cover.
+- `src/Authentication/ServiceUser.php`: the no-role user license key requests act as. It can't log in or use application passwords.
+- `src/Integration/LicenseAuthentication.php`: registers the server in SatisPress' container on `satispress_compose`, at priority 30 of `satispress_authentication_servers` (after API keys, before the unauthorized fallback).
 - This plugin's own license and updates use [dwnload/edd-software-license-manager](https://github.com/dwnload/EddSoftwareLicenseManager). A lapsed license stops updates, never the store customers' Composer access.
 
 ## Conventions
