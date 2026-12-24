@@ -38,7 +38,7 @@ class Requirements
     private const array VERSION_CONSTANTS = ['TheFrosty\SatisPress\VERSION', 'SatisPress\VERSION'];
 
     /**
-     * Messages for each unmet requirement.
+     * Messages for each unmet requirement. They're translated, so don't call this before the `init` action.
      * @return string[]
      */
     public function getErrors(): array
@@ -51,7 +51,7 @@ class Requirements
                 'SatisPress EDD Licensing requires SatisPress to be installed and active.',
                 'satispress-edd-licensing'
             );
-        } elseif (version_compare($version, self::MINIMUM_SATISPRESS_VERSION . self::PRE_RELEASE_SUFFIX, '<')) {
+        } elseif (!$this->isSupportedVersion($version)) {
             $errors[] = sprintf(
                 /* translators: 1: Required SatisPress version, 2: Installed SatisPress version. */
                 __(
@@ -86,7 +86,12 @@ class Requirements
      */
     public function areMet(): bool
     {
-        return $this->getErrors() === [];
+        $version = $this->getSatisPressVersion();
+
+        return $version !== null
+            && $this->isSupportedVersion($version)
+            && $this->isEasyDigitalDownloadsActive()
+            && $this->isSoftwareLicensingActive();
     }
 
     /**
@@ -119,5 +124,15 @@ class Requirements
     protected function isSoftwareLicensingActive(): bool
     {
         return function_exists('edd_software_licensing');
+    }
+
+    /**
+     * Whether a SatisPress version is new enough.
+     * @param string $version SatisPress version.
+     * @return bool
+     */
+    private function isSupportedVersion(string $version): bool
+    {
+        return version_compare($version, self::MINIMUM_SATISPRESS_VERSION . self::PRE_RELEASE_SUFFIX, '>=');
     }
 }

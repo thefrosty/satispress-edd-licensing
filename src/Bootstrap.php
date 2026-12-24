@@ -47,6 +47,12 @@ class Bootstrap
     public const string AUTHOR = 'Frosty Media';
 
     /**
+     * AddPluginIcons' key for an SVG icon. Its own constant is new in wp-utilities 4.8.4, and another plugin can load
+     * an older version of that class.
+     */
+    public const string ICON_SVG = 'svg';
+
+    /**
      * EDD download ID of this plugin on the store.
      */
     public const int ITEM_ID = 248223;
@@ -76,11 +82,11 @@ class Bootstrap
         $plugin = PluginFactory::create(self::SLUG, $file);
         self::addLicensing($plugin, $file);
         // PluginUpdater only shows icons the store sends, so add the plugin's own.
-        $plugin->add(new AddPluginIcons([AddPluginIcons::ICON_SVG => $plugin->getUrl('assets/icon.svg')]));
+        $plugin->add(new AddPluginIcons([self::ICON_SVG => $plugin->getUrl('assets/icon.svg')]));
         $requirements = new Requirements();
 
         if (!$requirements->areMet()) {
-            $plugin->add(new RequirementsNotice($requirements->getErrors()));
+            $plugin->add(new RequirementsNotice($requirements));
             $plugin->initialize();
 
             return $plugin;
