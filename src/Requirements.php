@@ -23,9 +23,14 @@ class Requirements
 {
 
     /**
-     * Oldest supported SatisPress version.
+     * Oldest supported SatisPress version. Its pre-releases are supported too.
      */
     public const string MINIMUM_SATISPRESS_VERSION = '5.0.0';
+
+    /**
+     * Suffix that sorts before every pre-release of a version, such as 5.0.0-RC1, which PHP sorts before 5.0.0.
+     */
+    private const string PRE_RELEASE_SUFFIX = '-dev';
 
     /**
      * Constants with SatisPress' version. The second one is SatisPress 4's, for the message to update.
@@ -46,7 +51,7 @@ class Requirements
                 'SatisPress EDD Licensing requires SatisPress to be installed and active.',
                 'satispress-edd-licensing'
             );
-        } elseif (version_compare($version, self::MINIMUM_SATISPRESS_VERSION, '<')) {
+        } elseif (version_compare($version, self::MINIMUM_SATISPRESS_VERSION . self::PRE_RELEASE_SUFFIX, '<')) {
             $errors[] = sprintf(
                 /* translators: 1: Required SatisPress version, 2: Installed SatisPress version. */
                 __(
