@@ -72,7 +72,7 @@ class LicenseServer implements Server
      * Authenticate a license key, and grant the request the downloads it covers.
      * @param Request $request Request instance.
      * @return int The service user's ID.
-     * @throws \SatisPress\Exception\HttpException When the key is missing, unknown, expired or revoked.
+     * @throws AuthenticationException When the key is missing, unknown, expired or revoked.
      */
     public function authenticate(Request $request): int
     {
