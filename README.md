@@ -14,15 +14,13 @@ If something is missing, the plugin does nothing and shows an admin notice sayin
 
 ## Installation
 
-Install the plugin on your store, next to SatisPress, and activate it.
-
-With Composer (the store's own project):
+With Composer (the store's own project), which also installs SatisPress:
 
 ```bash
 composer require thefrosty/satispress-edd-licensing
 ```
 
-Or upload `satispress-edd-licensing.zip` from the [latest release](https://github.com/thefrosty/satispress-edd-licensing/releases).
+Or install [SatisPress](https://github.com/thefrosty/satispress) first, and upload `satispress-edd-licensing.zip` from the [latest release](https://github.com/thefrosty/satispress-edd-licensing/releases). Then activate both plugins.
 
 Enter this plugin's license key on **Settings → SatisPress EDD Licensing** to receive updates on the Plugins screen. If you installed it with Composer, update it with Composer. A lapsed license only stops updates: your customers keep their access.
 

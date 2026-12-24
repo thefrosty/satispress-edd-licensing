@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ci_directory=$(cd "$(dirname "$0")" && pwd)
-satispress=$(jq -r '."require-dev"."thefrosty/satispress"' "$ci_directory/../../composer.json")
+satispress=$(jq -r '.require."thefrosty/satispress"' "$ci_directory/../../composer.json")
 
 mkdir -p "$WP_DIR"
 cd "$SITE_DIR"

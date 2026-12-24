@@ -13,7 +13,7 @@ It runs on the store, next to SatisPress, Easy Digital Downloads and EDD Softwar
 - PHP 8.4+, WordPress 7.0+.
 - SatisPress `Requirements::MINIMUM_SATISPRESS_VERSION` or later ([thefrosty/satispress](https://github.com/thefrosty/satispress), not cedaro/satispress). It's enforced with the `Requires Plugins: satispress` header plus a version check.
 - Easy Digital Downloads (or EDD Pro) and EDD Software Licensing, checked at runtime in `Requirements`, because their folder names vary.
-- Never `composer require` SatisPress: it's installed as a plugin on the store, and a second copy in `vendor/` would clash with it. It's only a dev dependency, for its classes in tests.
+- `composer.json` requires SatisPress, which Composer installs as a plugin, so Composer stores get both. The release zip must not have a second copy of it: the workflows build it with `without: thefrosty/satispress`.
 
 ## Layout
 
@@ -47,5 +47,5 @@ SatisPress' extension points are described in its [docs/extending.md](https://gi
 - `composer phpunit` runs the WordPress test suite (`tests/unit`, PHPUnit ^11.1 via wp-phpunit) with the real Easy Digital Downloads, a dev dependency from [WP Packages](https://wp-packages.org/) (`wp-plugin/easy-digital-downloads`; use `wp-plugin/*`, never `wpackagist-plugin/*`).
 - EDD Software Licensing is a paid plugin and isn't available in CI, so tests use stand-ins (`tests/unit/Fixtures/FakeSoftwareLicensing.php`, `FakeLicense.php`) for `edd_software_licensing()` and `EDD_SL_License`. `tests/unit/Contract/` checks those assumptions against the real plugin, and is skipped unless it's loaded: `EDD_SL_PLUGIN_FILE=/path/to/edd-software-licensing/edd-software-licenses.php composer phpunit`. With it loaded, the tests that need the stand-in are skipped instead.
 - `composer phpcs` uses `phpcs-ruleset.xml`, built on TheFrostyCodingStandard from thefrosty/coding-standard.
-- `.github/workflows/store.yml` creates a store with the scripts in `tests/ci`, installs the plugin from its release zip, installs a product with a license key and Composer, and runs the browser and accessibility tests in `tests/e2e`.
+- `.github/workflows/store.yml` creates a store with the scripts in `tests/ci`, installs the plugin from its release zip and with Composer, installs a product with a license key and Composer, and runs the browser and accessibility tests in `tests/e2e`.
 - Releases: set the version in the plugin header and in `VERSION`, then publish a GitHub release with that version as its tag. `.github/workflows/publish.yml` builds `satispress-edd-licensing.zip` with wp-utilities-dev's `publish-plugin` action and adds it to the release. It fails if the tag isn't the version in the plugin's header. Upload that zip to the store, as the product's file.
