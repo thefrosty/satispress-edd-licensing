@@ -37,11 +37,13 @@ class ComposerDownloads
      */
     public function getIds(): array
     {
+        // phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
         $ids = $this->wpQueryGetAllIds(ComposerSettings::POST_TYPE, [
-            'meta_key' => ComposerSettings::META_ENABLED, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-            'meta_value' => Checkbox::DEFAULT_OPTION_VALUE, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+            'meta_key' => ComposerSettings::META_ENABLED,
+            'meta_value' => Checkbox::DEFAULT_OPTION_VALUE,
             'post_status' => self::POST_STATUS,
         ]);
+        // phpcs:enable
 
         return array_values(array_map('intval', $ids));
     }

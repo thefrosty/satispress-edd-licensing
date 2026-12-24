@@ -9,7 +9,6 @@ use SatisPress\Package;
 use SatisPress\Release;
 use SatisPress\ReleaseManager;
 use SatisPress\Storage\Storage;
-use SatisPress\Validator\ArtifactValidator;
 use Throwable;
 use function copy;
 use function download_url;
@@ -38,7 +37,7 @@ class EddFileArchiver
      * EddFileArchiver constructor.
      * @param ReleaseManager $release_manager SatisPress release manager.
      * @param Storage $storage SatisPress package storage.
-     * @param iterable<ArtifactValidator> $validators SatisPress artifact validators.
+     * @param iterable $validators SatisPress artifact validators (`ArtifactValidator` instances).
      * @param LoggerInterface $logger SatisPress logger.
      */
     public function __construct(
