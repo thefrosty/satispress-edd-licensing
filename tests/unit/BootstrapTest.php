@@ -14,6 +14,7 @@ use ReflectionProperty;
 use TheFrosty\SatisPressEddLicensing\Bootstrap;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
+use TheFrosty\WpUtilities\WpAdmin\AddPluginIcons;
 use TheFrosty\WpUtilities\WpAdmin\DisablePluginAutoUpdates;
 use TheFrosty\WpUtilities\WpAdmin\DisablePluginUpdateCheck;
 use WP_UnitTestCase;
@@ -91,6 +92,22 @@ class BootstrapTest extends WP_UnitTestCase
         $this->assertInstanceOf(SettingField::class, $fields[0]);
         $this->assertSame(Bootstrap::SLUG, $fields[0]->getName());
         $this->assertSame($fields[0]->getLabel(), $fields[0]->getAttributes()['aria-label']);
+    }
+
+    public function testUpdateRowHasTheIcon(): void
+    {
+        touch($this->directory . '/vendor/autoload.php');
+        $plugin = Bootstrap::init($this->directory . '/plugin.php');
+        $basename = $plugin->getBasename();
+        $updates = (object)['response' => [$basename => (object)['new_version' => '99.0.0']]];
+
+        $updates = apply_filters('site_transient_update_plugins', $updates, 'update_plugins');
+
+        $this->assertFileExists(dirname(__DIR__, 2) . '/assets/icon.svg');
+        $this->assertSame(
+            [AddPluginIcons::ICON_SVG => $plugin->getUrl('assets/icon.svg')],
+            $updates->response[$basename]->icons
+        );
     }
 
     /**
