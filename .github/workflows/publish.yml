@@ -1,48 +1,22 @@
-name: Generate Installable Plugin and Upload as Release Asset
+name: Publish
 
-# When a release is published, this builds the plugin with its production dependencies (.github/scripts/build.sh) and
-# adds it to the release as satispress-edd-licensing.zip, the file to upload to the store.
+# Builds the plugin's zip, with its production dependencies, and attaches it to the release, to upload to the store. Run
+# it by hand to get the zip as a workflow artifact, without a release.
 on:
   release:
     types: [ published ]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    name: Build and Upload Release
+  publish:
+    name: Build the zip and attach it to the release
     runs-on: ubuntu-latest
-    env:
-      TAG_NAME: ${{ github.event.release.tag_name }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # The store offers updates by comparing its version with the installed plugin's, so they have to match.
-      - name: Check the version
-        run: |
-          version=$(sed -n 's/^ \* Version: //p' satispress-edd-licensing.php)
-          constant=$(sed -n "s/^const VERSION = '\(.*\)';$/\1/p" satispress-edd-licensing.php)
-          if [ "$version" != "${TAG_NAME#v}" ] || [ "$constant" != "${TAG_NAME#v}" ]; then
-            echo "::error::The release is $TAG_NAME, but satispress-edd-licensing.php has $version and $constant."
-            exit 1
-          fi
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          coverage: none
-          tools: composer:v2
-        env:
-          COMPOSER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build the zip
-        run: .github/scripts/build.sh
-
-      - name: Upload to the release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: build/satispress-edd-licensing.zip
+      - name: Build and publish the zip
+        uses: thefrosty/wp-utilities-dev/actions/publish-plugin@main
