@@ -61,7 +61,7 @@ class Bootstrap
         $plugin = PluginFactory::create(self::SLUG, $file);
         $requirements = new Requirements();
 
-        if (!$requirements->isMet()) {
+        if (!$requirements->areMet()) {
             $plugin->add(new RequirementsNotice($requirements->getErrors()));
             $plugin->initialize();
 

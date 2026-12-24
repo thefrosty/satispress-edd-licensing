@@ -73,7 +73,7 @@ class Requirements
      * Whether every requirement is met.
      * @return bool
      */
-    public function isMet(): bool
+    public function areMet(): bool
     {
         return $this->getErrors() === [];
     }
