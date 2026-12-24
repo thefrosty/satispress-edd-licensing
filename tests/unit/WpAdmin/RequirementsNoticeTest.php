@@ -18,7 +18,7 @@ class RequirementsNoticeTest extends WP_UnitTestCase
 
     public function testNoticesRenderOnAdminNoticeHooks(): void
     {
-        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+        $this->setAdministrator();
         (new RequirementsNotice(self::ERRORS))->addHooks();
 
         foreach (['admin_notices', 'network_admin_notices'] as $hook) {
@@ -32,7 +32,7 @@ class RequirementsNoticeTest extends WP_UnitTestCase
 
     public function testRendersEachErrorEscaped(): void
     {
-        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+        $this->setAdministrator();
 
         $output = $this->render();
 
@@ -46,6 +46,20 @@ class RequirementsNoticeTest extends WP_UnitTestCase
         wp_set_current_user(self::factory()->user->create(['role' => 'editor']));
 
         $this->assertSame('', $this->render());
+    }
+
+    /**
+     * Log in as a user who can activate plugins: on multisite, only super admins can.
+     */
+    private function setAdministrator(): void
+    {
+        $user_id = self::factory()->user->create(['role' => 'administrator']);
+
+        if (is_multisite()) {
+            grant_super_admin($user_id);
+        }
+
+        wp_set_current_user($user_id);
     }
 
     private function render(): string
