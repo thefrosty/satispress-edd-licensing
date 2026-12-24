@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TheFrosty\Tests\SatisPressEddLicensing\WpAdmin;
+
+use TheFrosty\SatisPressEddLicensing\Edd\ComposerSettings;
+use TheFrosty\SatisPressEddLicensing\WpAdmin\DownloadSettings;
+use WP_UnitTestCase;
+
+/**
+ * Tests for the Composer settings on EDD downloads.
+ * @package TheFrosty\Tests\SatisPressEddLicensing\WpAdmin
+ */
+class DownloadSettingsTest extends WP_UnitTestCase
+{
+
+    public static function set_up_before_class(): void
+    {
+        parent::set_up_before_class();
+
+        if (!post_type_exists(ComposerSettings::POST_TYPE)) {
+            register_post_type(ComposerSettings::POST_TYPE);
+        }
+
+        (new DownloadSettings())->addHooks();
+        do_action('init');
+    }
+
+    public function testMetaKeysAreRegistered(): void
+    {
+        foreach ([ComposerSettings::META_ENABLED, ComposerSettings::META_SLUG, ComposerSettings::META_TYPE] as $key) {
+            $this->assertTrue(registered_meta_key_exists('post', $key, ComposerSettings::POST_TYPE), $key);
+        }
+    }
+
+    public function testSlugIsSanitized(): void
+    {
+        $download_id = self::factory()->post->create(['post_type' => ComposerSettings::POST_TYPE]);
+
+        update_post_meta($download_id, ComposerSettings::META_SLUG, 'My Premium Plugin!');
+
+        $this->assertSame('my-premium-plugin', get_post_meta($download_id, ComposerSettings::META_SLUG, true));
+    }
+}

@@ -20,6 +20,10 @@ It runs on the store, next to SatisPress, Easy Digital Downloads and EDD Softwar
 - `satispress-edd-licensing.php`: plugin header, `VERSION`, autoloader, and `Bootstrap::init()` on `plugins_loaded` priority 1, before SatisPress composes its container at priority 5.
 - `src/Bootstrap.php`: builds the plugin with wp-utilities' `PluginFactory`; shows `WpAdmin\RequirementsNotice` when requirements aren't met.
 - `src/Requirements.php`: SatisPress, EDD and Software Licensing checks.
+- `src/WpAdmin/DownloadSettings.php`: the download meta keys and the "Composer (SatisPress)" box, with wp-utilities' `PostMeta`. `src/Edd/ComposerSettings.php` reads them.
+- `src/Edd/SoftwareLicensing.php`: the download's version (`_edd_sl_version`) and upgrade file (`_edd_sl_upgrade_file_key` into `edd_get_download_files()`).
+- `src/Repository/EddDownloads.php`: a SatisPress repository of the served downloads. `src/Release/EddFileArchiver.php` copies each new version's file into SatisPress storage, from disk when it's in uploads (EDD's folder refuses web requests).
+- `src/Integration/PackageSource.php`: on `satispress_compose`, adds the repository to SatisPress' `repository.managed`, and keeps its archives through `satispress_is_orphaned_package`.
 - This plugin's own license and updates use [dwnload/edd-software-license-manager](https://github.com/dwnload/EddSoftwareLicenseManager). A lapsed license stops updates, never the store customers' Composer access.
 
 ## Conventions
