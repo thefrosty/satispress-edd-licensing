@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPressEddLicensing\Authentication;
 
-use SatisPress\Exception\HttpException;
-use SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\Exception\AuthenticationException;
+use TheFrosty\SatisPress\HTTP\Request;
 use TheFrosty\SatisPressEddLicensing\Authentication\LicenseContext;
 use TheFrosty\SatisPressEddLicensing\Authentication\LicenseServer;
 use TheFrosty\SatisPressEddLicensing\Authentication\ServiceUser;
@@ -42,9 +42,9 @@ class LicenseServerTest extends WP_UnitTestCase
 
     public function testSchemeRequiresBasicAuthWithTheLicensePassword(): void
     {
-        $this->assertTrue($this->server->check_scheme($this->getRequest('key', LicenseServer::REALM)));
-        $this->assertFalse($this->server->check_scheme($this->getRequest('key', 'satispress')));
-        $this->assertFalse($this->server->check_scheme($this->getRequest('key', LicenseServer::REALM, 'Bearer abc')));
+        $this->assertTrue($this->server->checkScheme($this->getRequest('key', LicenseServer::REALM)));
+        $this->assertFalse($this->server->checkScheme($this->getRequest('key', 'satispress')));
+        $this->assertFalse($this->server->checkScheme($this->getRequest('key', LicenseServer::REALM, 'Bearer abc')));
     }
 
     public function testValidLicenseAuthenticatesAsTheServiceUser(): void
@@ -81,9 +81,9 @@ class LicenseServerTest extends WP_UnitTestCase
     {
         try {
             $this->server->authenticate($request);
-        } catch (HttpException $exception) {
+        } catch (AuthenticationException $exception) {
             $this->assertSame(WP_Http::UNAUTHORIZED, $exception->getStatusCode());
-            $this->assertSame($code, $exception->getCode());
+            $this->assertSame($code, $exception->getErrorCode());
             $this->assertFalse($this->context->isGranted());
 
             return;

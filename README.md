@@ -7,7 +7,7 @@ Customers log in to Composer with their license key, and only see and install th
 ## Requirements
 
 - PHP 8.4 or later and WordPress 7.0 or later
-- [SatisPress](https://github.com/thefrosty/satispress) 4.2.0 or later
+- [SatisPress](https://github.com/thefrosty/satispress) 5.0.0 or later
 - Easy Digital Downloads (or EDD Pro) and EDD Software Licensing
 
 If something is missing, the plugin does nothing and shows an admin notice saying what's needed.
@@ -35,6 +35,8 @@ On each download's edit screen, the **Composer (SatisPress)** box has:
 - **Package slug**: the Composer package name after SatisPress' vendor, for example `satispress/premium-plugin`. Leave it empty to use the download's slug. It must not match a plugin or theme SatisPress already manages.
 
 The package's releases come from Software Licensing: the download's version and the file it sends as updates. The first time SatisPress sees a version, it stores a copy of that file, so every version from then on stays installable. Versions released before this plugin was installed aren't available unless you add them.
+
+To store new versions right after you publish them, instead of when the first customer asks, run `wp satispress warm`. If a file can't be read or downloaded, the error is in SatisPress' log and the file is tried again after 15 minutes.
 
 ## Customer setup
 

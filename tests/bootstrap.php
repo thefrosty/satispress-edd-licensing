@@ -46,6 +46,9 @@ if (getenv('WP_MULTISITE') === '1' && !defined('WP_TESTS_MULTISITE')) {
 // Start up the WP testing environment.
 require $_tests_dir . '/includes/bootstrap.php';
 
+// SatisPress loads this when it needs it, but it isn't active in these tests.
+require_once ABSPATH . 'wp-admin/includes/class-pclzip.php';
+
 // Set up EDD's options and post types.
 edd_install();
 

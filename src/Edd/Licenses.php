@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPressEddLicensing\Edd;
 
+use SensitiveParameter;
 use function array_filter;
 use function array_unique;
 use function array_values;
@@ -35,7 +36,7 @@ class Licenses
      * @param string $key License key.
      * @return object|null The `EDD_SL_License`, or null when there's none.
      */
-    public function find(string $key): ?object
+    public function find(#[SensitiveParameter] string $key): ?object
     {
         if ($key === '' || !function_exists('edd_software_licensing')) {
             return null;

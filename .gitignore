@@ -1,0 +1,9 @@
+.DS_Store
+/.idea
+/build/
+/composer.lock
+/composer.local.json
+/tests/.phpunit.cache
+/vendor/
+/wordpress/
+phpcs-report.xml

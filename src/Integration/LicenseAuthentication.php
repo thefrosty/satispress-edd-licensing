@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPressEddLicensing\Integration;
 
-use Pimple\Container;
-use SatisPress\Plugin as SatisPress;
+use DI\Container;
+use TheFrosty\SatisPress\Bootstrap as SatisPress;
+use TheFrosty\SatisPress\ServiceProvider;
 use TheFrosty\SatisPressEddLicensing\Authentication\LicenseServer;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
-use function ksort;
+use TheFrosty\WpUtilities\Plugin\PluginInterface;
 
 /**
  * Adds license key authentication to SatisPress.
@@ -40,18 +41,18 @@ class LicenseAuthentication extends AbstractHookProvider
      */
     public function addHooks(): void
     {
-        $this->addAction('satispress_compose', [$this, 'compose'], 10, 2);
-        $this->addFilter('satispress_authentication_servers', [$this, 'addServer']);
+        $this->addAction(SatisPress::ACTION_COMPOSE, [$this, 'compose'], 10, 2);
+        $this->addFilter(ServiceProvider::FILTER_AUTHENTICATION_SERVERS, [$this, 'addServer']);
     }
 
     /**
      * Register the server in SatisPress' container.
-     * @param SatisPress $satispress SatisPress plugin instance.
+     * @param PluginInterface $satispress SatisPress plugin instance.
      * @param Container $container SatisPress container.
      */
-    protected function compose(SatisPress $satispress, Container $container): void
+    protected function compose(PluginInterface $satispress, Container $container): void
     {
-        $container[self::SERVER_ID] = fn(): LicenseServer => $this->server;
+        $container->set(self::SERVER_ID, $this->server);
     }
 
     /**
@@ -62,7 +63,6 @@ class LicenseAuthentication extends AbstractHookProvider
     protected function addServer(array $servers): array
     {
         $servers[self::PRIORITY] = self::SERVER_ID;
-        ksort($servers);
 
         return $servers;
     }

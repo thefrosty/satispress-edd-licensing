@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\SatisPressEddLicensing\Fixtures;
 
 use Psr\Log\NullLogger;
-use SatisPress\Archiver;
-use SatisPress\PackageFactory;
-use SatisPress\ReleaseManager;
-use SatisPress\Storage\Local;
-use SatisPress\Validator\HiddenDirectoryValidator;
-use SatisPress\Validator\ZipValidator;
+use TheFrosty\SatisPress\Archiver;
+use TheFrosty\SatisPress\PackageFactory;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\ManagedPackages;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Storage\Local;
+use TheFrosty\SatisPress\Validator\HiddenDirectoryValidator;
+use TheFrosty\SatisPress\Validator\ZipValidator;
 use TheFrosty\SatisPressEddLicensing\Edd\ComposerDownloads;
 use TheFrosty\SatisPressEddLicensing\Edd\ComposerSettings;
 use TheFrosty\SatisPressEddLicensing\Edd\SoftwareLicensing;
@@ -59,30 +61,33 @@ trait PackageTestTrait
 
     protected function getReleaseManager(): ReleaseManager
     {
-        return new ReleaseManager($this->getStorage(), new Archiver(new NullLogger()));
+        $archiver = new Archiver(new NullLogger())
+            ->registerValidators([new ZipValidator(), new HiddenDirectoryValidator()]);
+
+        return new ReleaseManager($this->getStorage(), $archiver);
     }
 
     protected function getArchiver(): EddFileArchiver
     {
-        return new EddFileArchiver(
-            $this->getReleaseManager(),
-            $this->getStorage(),
-            [new ZipValidator(), new HiddenDirectoryValidator()],
-            new NullLogger()
-        );
+        return new EddFileArchiver($this->getReleaseManager(), new NullLogger());
     }
 
-    protected function getRepository(): EddDownloads
+    /**
+     * The EDD downloads, with the archived releases that SatisPress adds.
+     */
+    protected function getRepository(): PackageRepository
     {
+        $factory = new PackageFactory($this->getReleaseManager());
         $settings = new ComposerSettings();
-
-        return new EddDownloads(
+        $downloads = new EddDownloads(
             new ComposerDownloads($settings),
-            new PackageFactory($this->getReleaseManager()),
+            $factory,
             $this->getArchiver(),
             $settings,
             new SoftwareLicensing()
         );
+
+        return new ManagedPackages($downloads, $factory);
     }
 
     /**

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPressEddLicensing\Authentication;
 
-use SatisPress\Capabilities;
-use SatisPress\Package;
-use SatisPress\PackageFactory;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\PackageFactory;
 use TheFrosty\SatisPressEddLicensing\Authentication\LicenseContext;
 use TheFrosty\SatisPressEddLicensing\Authentication\LicensePermissions;
 use TheFrosty\SatisPressEddLicensing\Authentication\ServiceUser;
@@ -85,8 +85,7 @@ class LicensePermissionsTest extends WP_UnitTestCase
     private function getPackage(string $slug): Package
     {
         return (new PackageFactory($this->getReleaseManager()))->create('plugin')
-            ->set_slug($slug)
-            ->set_installed(false)
+            ->setSlug($slug)
             ->build();
     }
 }

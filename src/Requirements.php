@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TheFrosty\SatisPressEddLicensing;
 
 use function __;
+use function array_find;
 use function constant;
 use function defined;
 use function function_exists;
@@ -22,9 +23,14 @@ class Requirements
 {
 
     /**
-     * Oldest SatisPress release with per-package view permission and lazy authentication servers.
+     * Oldest supported SatisPress version.
      */
-    public const string MINIMUM_SATISPRESS_VERSION = '4.2.0';
+    public const string MINIMUM_SATISPRESS_VERSION = '5.0.0';
+
+    /**
+     * Constants with SatisPress' version. The second one is SatisPress 4's, for the message to update.
+     */
+    private const array VERSION_CONSTANTS = ['TheFrosty\SatisPress\VERSION', 'SatisPress\VERSION'];
 
     /**
      * Messages for each unmet requirement.
@@ -84,7 +90,12 @@ class Requirements
      */
     protected function getSatisPressVersion(): ?string
     {
-        return defined('SatisPress\VERSION') ? (string)constant('SatisPress\VERSION') : null;
+        $constant = array_find(
+            self::VERSION_CONSTANTS,
+            static fn(string $name): bool => defined($name)
+        );
+
+        return $constant === null ? null : (string)constant($constant);
     }
 
     /**

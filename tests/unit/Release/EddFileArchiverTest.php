@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPressEddLicensing\Release;
 
-use SatisPress\Package;
-use SatisPress\PackageFactory;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\PackageFactory;
 use TheFrosty\Tests\SatisPressEddLicensing\Fixtures\PackageTestTrait;
 use WP_Error;
 use WP_UnitTestCase;
@@ -56,6 +56,25 @@ class EddFileArchiverTest extends WP_UnitTestCase
         $this->assertFalse($this->getArchiver()->archive($this->getPackage(), '1.0.0', 'https://example.com/premium.zip'));
     }
 
+    public function testFileThatFailedIsNotTriedAgainRightAway(): void
+    {
+        $requests = 0;
+        add_filter('pre_http_request', static function (mixed $response) use (&$requests): mixed {
+            $requests++;
+
+            return $response;
+        }, 20);
+
+        $archiver = $this->getArchiver();
+        $archiver->archive($this->getPackage(), '1.0.0', 'https://example.com/premium.zip');
+        $this->assertFalse($archiver->archive($this->getPackage(), '1.0.0', 'https://example.com/premium.zip'));
+        $this->assertSame(1, $requests);
+
+        // A corrected URL is a different file, so it doesn't have to wait.
+        $url = $this->createZip('premium-plugin-1.0.0.zip');
+        $this->assertTrue($archiver->archive($this->getPackage(), '1.0.0', $url));
+    }
+
     public function testDoesNotReadFilesOutsideUploads(): void
     {
         $this->createZip('premium-plugin-1.0.0.zip');
@@ -73,9 +92,8 @@ class EddFileArchiverTest extends WP_UnitTestCase
     private function getPackage(): Package
     {
         return (new PackageFactory($this->getReleaseManager()))->create('plugin')
-            ->set_name('Premium Plugin')
-            ->set_slug('premium-plugin')
-            ->set_installed(false)
+            ->setName('Premium Plugin')
+            ->setSlug('premium-plugin')
             ->build();
     }
 }
