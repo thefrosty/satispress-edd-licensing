@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\SatisPressEddLicensing;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use TheFrosty\SatisPressEddLicensing\Requirements;
 use WP_UnitTestCase;
 
@@ -27,7 +28,7 @@ class RequirementsTest extends WP_UnitTestCase
     {
         return [
             'SatisPress missing' => [null, true, true, 'requires SatisPress to be installed'],
-            'SatisPress too old' => ['4.1.0', true, true, 'requires SatisPress ' . Requirements::MINIMUM_SATISPRESS_VERSION],
+            'SatisPress too old' => ['4.2.1', true, true, 'requires SatisPress ' . Requirements::MINIMUM_SATISPRESS_VERSION],
             'EDD missing' => [Requirements::MINIMUM_SATISPRESS_VERSION, false, true, 'requires Easy Digital Downloads'],
             'Software Licensing missing' => [Requirements::MINIMUM_SATISPRESS_VERSION, true, false, 'requires EDD Software Licensing'],
         ];
@@ -49,9 +50,12 @@ class RequirementsTest extends WP_UnitTestCase
         $this->assertCount(3, $this->getRequirements(null, false, false)->getErrors());
     }
 
-    public function testNewerSatisPressIsAccepted(): void
+    #[TestWith(['5.0.0-RC1'])]
+    #[TestWith(['5.0.0'])]
+    #[TestWith(['5.1.0'])]
+    public function testSatisPress5IsAccepted(string $version): void
     {
-        $this->assertTrue($this->getRequirements('5.0.0', true, true)->areMet());
+        $this->assertTrue($this->getRequirements($version, true, true)->areMet());
     }
 
     private function getRequirements(?string $version, bool $edd, bool $licensing): Requirements
