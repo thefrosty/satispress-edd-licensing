@@ -47,10 +47,8 @@ class Bootstrap
 
     /**
      * EDD download ID of this plugin on the store.
-     *
-     * @todo Set once the product exists on frosty.media.
      */
-    public const int ITEM_ID = 0;
+    public const int ITEM_ID = 248223;
 
     /**
      * Product name on the store; must match the EDD download title.
