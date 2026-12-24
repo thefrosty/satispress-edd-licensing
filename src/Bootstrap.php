@@ -25,6 +25,7 @@ use TheFrosty\SatisPressEddLicensing\WpAdmin\RequirementsNotice;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
 use TheFrosty\WpUtilities\Utils\Composer;
+use TheFrosty\WpUtilities\WpAdmin\AddPluginIcons;
 use TheFrosty\WpUtilities\WpAdmin\DisablePluginAutoUpdates;
 use TheFrosty\WpUtilities\WpAdmin\DisablePluginUpdateCheck;
 
@@ -74,6 +75,8 @@ class Bootstrap
     {
         $plugin = PluginFactory::create(self::SLUG, $file);
         self::addLicensing($plugin, $file);
+        // PluginUpdater only shows icons the store sends, so add the plugin's own.
+        $plugin->add(new AddPluginIcons([AddPluginIcons::ICON_SVG => $plugin->getUrl('assets/icon.svg')]));
         $requirements = new Requirements();
 
         if (!$requirements->areMet()) {
