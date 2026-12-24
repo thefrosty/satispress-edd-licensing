@@ -26,6 +26,11 @@ use function is_readable;
 defined('ABSPATH') || exit;
 
 /**
+ * Main plugin file.
+ */
+const FILE = __FILE__;
+
+/**
  * Plugin version.
  */
 const VERSION = '0.1.0';
@@ -37,4 +42,5 @@ if (is_readable(__DIR__ . '/vendor/autoload.php')) {
 
 // Every plugin is loaded by now, so EDD, Software Licensing and SatisPress can be checked.
 // Priority 1 runs before SatisPress composes its container (priority 5).
-add_action('plugins_loaded', static fn() => Bootstrap::init(__FILE__), 1);
+// No arguments: WordPress would otherwise pass an empty string, in place of the default file.
+add_action('plugins_loaded', Bootstrap::init(...), 1, 0);

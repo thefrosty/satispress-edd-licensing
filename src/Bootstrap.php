@@ -56,7 +56,7 @@ class Bootstrap
      * @param string $file Main plugin file.
      * @return Plugin
      */
-    public static function init(string $file): Plugin
+    public static function init(string $file = FILE): Plugin
     {
         $plugin = PluginFactory::create(self::SLUG, $file);
         $requirements = new Requirements();
