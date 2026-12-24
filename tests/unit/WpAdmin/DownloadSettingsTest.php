@@ -6,6 +6,8 @@ namespace TheFrosty\Tests\SatisPressEddLicensing\WpAdmin;
 
 use TheFrosty\SatisPressEddLicensing\Edd\ComposerSettings;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\DownloadSettings;
+use TheFrosty\WpUtilities\PostMeta\FieldsRegistrar;
+use TheFrosty\WpUtilities\PostMeta\MetaManagerInterface;
 use WP_UnitTestCase;
 
 /**
@@ -42,5 +44,23 @@ class DownloadSettingsTest extends WP_UnitTestCase
         update_post_meta($download_id, ComposerSettings::META_SLUG, 'My Premium Plugin!');
 
         $this->assertSame('my-premium-plugin', get_post_meta($download_id, ComposerSettings::META_SLUG, true));
+    }
+
+    public function testSlugFieldIsDescribed(): void
+    {
+        $manager = $this->createStub(MetaManagerInterface::class);
+        $manager->method('value')->willReturn('premium-plugin');
+
+        $field = FieldsRegistrar::get(ComposerSettings::META_SLUG, ComposerSettings::POST_TYPE);
+        $field->manager = $manager;
+
+        ob_start();
+        $field->render();
+        $html = (string)ob_get_clean();
+
+        $this->assertStringContainsString('value="premium-plugin"', $html);
+        $this->assertStringContainsString('for="' . ComposerSettings::META_SLUG . '"', $html);
+        $this->assertStringContainsString('aria-describedby="' . ComposerSettings::META_SLUG . '-description"', $html);
+        $this->assertStringContainsString('id="' . ComposerSettings::META_SLUG . '-description"', $html);
     }
 }
