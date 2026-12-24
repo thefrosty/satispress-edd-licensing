@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPressEddLicensing\Authentication;
 
-use SatisPress\Authentication\Server;
-use SatisPress\Exception\AuthenticationException;
-use SatisPress\HTTP\Request;
+use Override;
+use TheFrosty\SatisPress\Authentication\Server;
+use TheFrosty\SatisPress\Exception\AuthenticationException;
+use TheFrosty\SatisPress\HTTP\Request;
 use TheFrosty\SatisPressEddLicensing\Edd\Licenses;
 use function str_starts_with;
 use function strtolower;
@@ -60,7 +61,8 @@ class LicenseServer implements Server
      * @param Request $request Request instance.
      * @return bool
      */
-    public function check_scheme(Request $request): bool // phpcs:ignore PSR1.Methods.CamelCapsMethodName.NotCamelCaps
+    #[Override]
+    public function checkScheme(Request $request): bool
     {
         $header = (string)$request->get_header('authorization');
 
@@ -74,6 +76,7 @@ class LicenseServer implements Server
      * @return int The service user's ID.
      * @throws AuthenticationException When the key is missing, unknown, expired or revoked.
      */
+    #[Override]
     public function authenticate(Request $request): int
     {
         $key = trim((string)$request->get_header('PHP_AUTH_USER'));
@@ -85,11 +88,14 @@ class LicenseServer implements Server
         $license = $this->licenses->find($key);
 
         if ($license === null) {
-            throw AuthenticationException::forInvalidCredentials([], self::ERROR_UNKNOWN_LICENSE);
+            throw new AuthenticationException(self::ERROR_UNKNOWN_LICENSE, 'Unknown license key.');
         }
 
         if (!$this->licenses->isValid($license)) {
-            throw AuthenticationException::forInvalidCredentials([], self::ERROR_INVALID_LICENSE);
+            throw new AuthenticationException(
+                self::ERROR_INVALID_LICENSE,
+                'The license has expired or is disabled.'
+            );
         }
 
         $user_id = $this->user->getId();

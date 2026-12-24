@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPressEddLicensing\Repository;
 
-use SatisPress\Package;
-use SatisPress\PackageType\Plugin;
-use SatisPress\PackageType\Theme;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\PackageType\Plugin;
+use TheFrosty\SatisPress\PackageType\Theme;
 use TheFrosty\SatisPressEddLicensing\Edd\ComposerSettings;
 use TheFrosty\Tests\SatisPressEddLicensing\Fixtures\PackageTestTrait;
 use WP_UnitTestCase;
@@ -41,11 +41,11 @@ class EddDownloadsTest extends WP_UnitTestCase
         $this->assertCount(1, $packages);
         $package = $packages[0];
         $this->assertInstanceOf(Plugin::class, $package);
-        $this->assertSame('premium-plugin', $package->get_slug());
-        $this->assertSame('Premium Plugin', $package->get_name());
-        $this->assertSame('A premium plugin.', $package->get_description());
-        $this->assertSame(get_permalink($download_id), $package->get_homepage());
-        $this->assertFalse($package->is_installed());
+        $this->assertSame('premium-plugin', $package->getSlug());
+        $this->assertSame('Premium Plugin', $package->getName());
+        $this->assertSame('A premium plugin.', $package->getDescription());
+        $this->assertSame(get_permalink($download_id), $package->getHomepage());
+        $this->assertFalse($package->isInstalled());
         $this->assertSame(['1.2.0'], $this->getVersions($package));
         $this->assertFileExists($this->storage_directory . '/premium-plugin/premium-plugin-1.2.0.zip');
     }
@@ -75,7 +75,7 @@ class EddDownloadsTest extends WP_UnitTestCase
         $package = $this->getRepository()->all()[0];
 
         $this->assertInstanceOf(Theme::class, $package);
-        $this->assertSame('custom-theme', $package->get_slug());
+        $this->assertSame('custom-theme', $package->getSlug());
     }
 
     public function testInvalidFileIsNotStored(): void
@@ -94,7 +94,7 @@ class EddDownloadsTest extends WP_UnitTestCase
         $download_id = $this->createDownload();
         delete_post_meta($download_id, '_edd_sl_version');
 
-        $this->assertFalse($this->getRepository()->all()[0]->has_releases());
+        $this->assertFalse($this->getRepository()->all()[0]->hasReleases());
     }
 
     /**
@@ -102,6 +102,6 @@ class EddDownloadsTest extends WP_UnitTestCase
      */
     private function getVersions(Package $package): array
     {
-        return array_values(array_map(static fn($release): string => $release->get_version(), $package->get_releases()));
+        return array_values(array_map(static fn($release): string => $release->getVersion(), $package->getReleases()));
     }
 }

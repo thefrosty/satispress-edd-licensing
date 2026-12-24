@@ -4,21 +4,22 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPressEddLicensing\Integration;
 
-use Pimple\Container;
-use SatisPress\Plugin as SatisPress;
-use SatisPress\Repository\CachedRepository;
-use SatisPress\Repository\MultiRepository;
-use SatisPress\Repository\PackageRepository;
+use DI\Container;
+use TheFrosty\SatisPress\Bootstrap as SatisPress;
+use TheFrosty\SatisPress\Repository\CachedRepository;
+use TheFrosty\SatisPress\Repository\ManagedPackages;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\ServiceProvider;
 use TheFrosty\SatisPressEddLicensing\Edd\ComposerDownloads;
 use TheFrosty\SatisPressEddLicensing\Edd\ComposerSettings;
 use TheFrosty\SatisPressEddLicensing\Edd\SoftwareLicensing;
 use TheFrosty\SatisPressEddLicensing\Release\EddFileArchiver;
 use TheFrosty\SatisPressEddLicensing\Repository\EddDownloads;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
-use function in_array;
+use TheFrosty\WpUtilities\Plugin\PluginInterface;
 
 /**
- * Adds the served EDD downloads to SatisPress' packages and keeps their archives.
+ * Adds the served EDD downloads to SatisPress' packages, which also keeps their archives.
  * @package TheFrosty\SatisPressEddLicensing\Integration
  */
 class PackageSource extends AbstractHookProvider
@@ -28,11 +29,6 @@ class PackageSource extends AbstractHookProvider
      * SatisPress container entry for the EDD package repository.
      */
     public const string REPOSITORY_ID = 'repository.edd_downloads';
-
-    /**
-     * SatisPress container entry for the packages it serves.
-     */
-    public const string SATISPRESS_MANAGED_ID = 'repository.managed';
 
     /**
      * PackageSource constructor.
@@ -52,48 +48,32 @@ class PackageSource extends AbstractHookProvider
      */
     public function addHooks(): void
     {
-        $this->addAction('satispress_compose', [$this, 'compose'], 10, 2);
-        $this->addFilter('satispress_is_orphaned_package', [$this, 'keepArchives'], 10, 2);
+        $this->addAction(SatisPress::ACTION_COMPOSE, [$this, 'compose'], 10, 2);
     }
 
     /**
      * Register the EDD repository and add it to the packages SatisPress serves.
-     * @param SatisPress $satispress SatisPress plugin instance.
+     * @param PluginInterface $satispress SatisPress plugin instance.
      * @param Container $container SatisPress container.
      */
-    protected function compose(SatisPress $satispress, Container $container): void
+    protected function compose(PluginInterface $satispress, Container $container): void
     {
-        $container[self::REPOSITORY_ID] = fn(Container $container): PackageRepository => new CachedRepository(
+        $container->set(self::REPOSITORY_ID, fn(): PackageRepository => new CachedRepository(
             new EddDownloads(
                 $this->downloads,
-                $container['package.factory'],
+                $container->get(ServiceProvider::PACKAGE_FACTORY),
                 new EddFileArchiver(
-                    $container['release.manager'],
-                    $container['storage.packages'],
-                    $container['validators.artifact'],
-                    $container['logger']
+                    $container->get(ServiceProvider::RELEASE_MANAGER),
+                    $container->get(ServiceProvider::LOGGER)
                 ),
                 $this->settings,
                 $this->licensing
             )
-        );
+        ));
 
-        $container->extend(
-            self::SATISPRESS_MANAGED_ID,
-            static fn(PackageRepository $repository, Container $container): PackageRepository => new MultiRepository(
-                [$repository, $container[self::REPOSITORY_ID]]
-            )
+        $this->addFilter(
+            ManagedPackages::FILTER_REPOSITORIES,
+            static fn(array $repositories): array => [...$repositories, $container->get(self::REPOSITORY_ID)]
         );
-    }
-
-    /**
-     * Keep the archives of served downloads, which are never installed plugins or themes.
-     * @param bool $is_orphaned Whether no installed plugin or theme has the slug.
-     * @param string $slug Package slug.
-     * @return bool
-     */
-    protected function keepArchives(bool $is_orphaned, string $slug): bool
-    {
-        return $is_orphaned && !in_array($slug, $this->downloads->getSlugs(), true);
     }
 }

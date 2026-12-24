@@ -22,13 +22,15 @@ It runs on the store, next to SatisPress, Easy Digital Downloads and EDD Softwar
 - `src/Requirements.php`: SatisPress, EDD and Software Licensing checks.
 - `src/WpAdmin/DownloadSettings.php`: the download meta keys and the "Composer (SatisPress)" box, with wp-utilities' `PostMeta`. `src/Edd/ComposerSettings.php` reads them.
 - `src/Edd/SoftwareLicensing.php`: the download's version (`_edd_sl_version`) and upgrade file (`_edd_sl_upgrade_file_key` into `edd_get_download_files()`).
-- `src/Repository/EddDownloads.php`: a SatisPress repository of the served downloads. `src/Release/EddFileArchiver.php` copies each new version's file into SatisPress storage, from disk when it's in uploads (EDD's folder refuses web requests).
-- `src/Integration/PackageSource.php`: on `satispress_compose`, adds the repository to SatisPress' `repository.managed`, and keeps its archives through `satispress_is_orphaned_package`.
+- `src/Repository/EddDownloads.php`: a SatisPress repository of the served downloads. `src/Release/EddFileArchiver.php` archives each new version's file with SatisPress' `ReleaseManager`: `archiveFile()` when it's in uploads (EDD's folder refuses web requests), `archive()` when it's hosted elsewhere. A file that fails isn't tried again for `RETRY_DELAY`, because this runs in customers' Composer requests.
+- `src/Integration/PackageSource.php`: on `satispress_compose`, registers the repository in SatisPress' container and adds it with the `satispress_repositories` filter. SatisPress keeps the archives of every package that filter adds.
 - `src/Authentication/LicenseServer.php`: a SatisPress authentication server for HTTP Basic credentials with the license key as the username and `license` as the password. `src/Edd/Licenses.php` looks keys up with `edd_software_licensing()->get_license()`: `active` and `inactive` licenses that aren't past their expiration date are valid, and valid bundle children add their downloads.
 - `src/Authentication/LicenseContext.php` holds the covered download IDs for the request; `src/Authentication/LicensePermissions.php` gives the service user SatisPress' view and download capabilities, and maps `satispress_view_package` / `satispress_download_package` to `do_not_allow` for packages the license doesn't cover.
 - `src/Authentication/ServiceUser.php`: the no-role user license key requests act as. It can't log in or use application passwords.
-- `src/Integration/LicenseAuthentication.php`: registers the server in SatisPress' container on `satispress_compose`, at priority 30 of `satispress_authentication_servers` (after API keys, before the unauthorized fallback).
+- `src/Integration/LicenseAuthentication.php`: registers the server in SatisPress' container (PHP-DI, `$container->set()`) on `satispress_compose`, at priority 30 of `satispress_authentication_servers` (after API keys, before the unauthorized fallback).
 - This plugin's own license and updates use [dwnload/edd-software-license-manager](https://github.com/dwnload/EddSoftwareLicenseManager). A lapsed license stops updates, never the store customers' Composer access.
+
+SatisPress' extension points are described in its [docs/extending.md](https://github.com/thefrosty/satispress/blob/develop/docs/extending.md). Use those instead of replacing SatisPress' own container entries.
 
 ## Conventions
 
@@ -39,6 +41,7 @@ It runs on the store, next to SatisPress, Easy Digital Downloads and EDD Softwar
 
 ## Tests and checks
 
+- `tests/unit/ComposerAccessTest.php` runs a customer's whole flow through SatisPress' real container and routes: authenticate with a license key, read `packages.json` and the metadata, download the zip.
 - `composer phpunit` runs the WordPress test suite (`tests/unit`, PHPUnit ^11.1 via wp-phpunit) with the real Easy Digital Downloads, a dev dependency from [WP Packages](https://wp-packages.org/) (`wp-plugin/easy-digital-downloads`; use `wp-plugin/*`, never `wpackagist-plugin/*`).
 - EDD Software Licensing is a paid plugin and isn't available in CI, so tests use stand-ins (`tests/unit/Fixtures/FakeSoftwareLicensing.php`, `FakeLicense.php`) for `edd_software_licensing()` and `EDD_SL_License`. `tests/unit/Contract/` checks those assumptions against the real plugin, and is skipped unless it's loaded: `EDD_SL_PLUGIN_FILE=/path/to/edd-software-licensing/edd-software-licenses.php composer phpunit`. With it loaded, the tests that need the stand-in are skipped instead.
 - `composer phpcs` uses `phpcs-ruleset.xml`, built on TheFrostyCodingStandard from thefrosty/coding-standard.

@@ -5,154 +5,98 @@ declare(strict_types=1);
 namespace TheFrosty\SatisPressEddLicensing\Release;
 
 use Psr\Log\LoggerInterface;
-use SatisPress\Package;
-use SatisPress\Release;
-use SatisPress\ReleaseManager;
-use SatisPress\Storage\Storage;
-use Throwable;
-use function copy;
-use function download_url;
+use TheFrosty\SatisPress\Exception\SatispressException;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Release;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\WpUtilities\Api\TransientsTrait;
 use function is_file;
-use function is_wp_error;
 use function realpath;
 use function str_starts_with;
 use function strlen;
 use function substr;
-use function wp_delete_file;
 use function wp_get_upload_dir;
-use function wp_tempnam;
 use const DIRECTORY_SEPARATOR;
+use const MINUTE_IN_SECONDS;
 
 /**
- * Copies a download's current file into SatisPress storage as a release.
+ * Archives a download's current file as a SatisPress release.
  *
- * SatisPress only archives installed plugins and themes, and EDD's files usually live in a folder that refuses web
- * requests, so local files are copied from disk. Files hosted elsewhere are downloaded.
+ * EDD's files usually live in a folder that refuses web requests, so local files are copied from disk. Files hosted
+ * elsewhere are downloaded.
  * @package TheFrosty\SatisPressEddLicensing\Release
  */
 class EddFileArchiver
 {
 
+    use TransientsTrait;
+
+    /**
+     * Seconds to wait before a file that couldn't be archived is tried again.
+     */
+    public const int RETRY_DELAY = 15 * MINUTE_IN_SECONDS;
+
+    /**
+     * Prefix of the transients for files that couldn't be archived.
+     */
+    public const string TRANSIENT_FAILED = '_satispress_edd_failed_';
+
     /**
      * EddFileArchiver constructor.
      * @param ReleaseManager $release_manager SatisPress release manager.
-     * @param Storage $storage SatisPress package storage.
-     * @param iterable $validators SatisPress artifact validators (`ArtifactValidator` instances).
      * @param LoggerInterface $logger SatisPress logger.
      */
     public function __construct(
         private readonly ReleaseManager $release_manager,
-        private readonly Storage $storage,
-        private readonly iterable $validators,
         private readonly LoggerInterface $logger
     ) {
     }
 
     /**
-     * Store a release of the package from the file, unless it's already stored.
+     * Archive a release of the package from the file, unless it's already archived.
+     *
+     * This runs in customers' Composer requests. A file that fails isn't tried again for a while, so that one broken
+     * download doesn't slow down every request.
      * @param Package $package SatisPress package.
      * @param string $version Release version.
      * @param string $file_url URL of the download file.
-     * @return bool Whether the release is stored.
+     * @return bool Whether the release is archived.
      */
     public function archive(Package $package, string $version, string $file_url): bool
     {
-        $release = new Release($package, $version);
+        $release = new Release($package, $version, $file_url);
 
         if ($this->release_manager->exists($release)) {
             return true;
         }
 
-        $tmpfname = $this->copyToTemporaryFile($file_url);
-
-        if ($tmpfname === null) {
-            $this->logger->error(
-                'Unable to read the file for {package} {version}.',
-                ['package' => $package->get_name(), 'version' => $version]
-            );
-
-            return false;
-        }
-
-        if (!$this->isValid($tmpfname, $release)) {
-            wp_delete_file($tmpfname);
-            $this->logger->error(
-                'The file for {package} {version} is not a valid package.',
-                ['package' => $package->get_name(), 'version' => $version]
-            );
-
-            return false;
-        }
-
-        if (!$this->storage->move($tmpfname, $release->get_file_path())) {
-            wp_delete_file($tmpfname);
-            $this->logger->error(
-                'Unable to store {package} {version}.',
-                ['package' => $package->get_name(), 'version' => $version]
-            );
-
-            return false;
-        }
-
-        $this->logger->info(
-            'Archived {package} {version} from Easy Digital Downloads.',
-            ['package' => $package->get_name(), 'version' => $version]
+        $transient = $this->getTransientKey(
+            "{$package->getSlug()}|{$version}|{$file_url}",
+            self::TRANSIENT_FAILED
         );
 
-        return true;
-    }
-
-    /**
-     * Whether every SatisPress validator accepts the file. Validators throw for unreadable archives.
-     * @param string $filename Temporary file.
-     * @param Release $release The release being stored.
-     * @return bool
-     */
-    protected function isValid(string $filename, Release $release): bool
-    {
-        // SatisPress' validators use PclZip, which its own autoloader maps.
-        require_once ABSPATH . 'wp-admin/includes/class-pclzip.php';
-
-        try {
-            foreach ($this->validators as $validator) {
-                if (!$validator->validate($filename, $release)) {
-                    return false;
-                }
-            }
-        } catch (Throwable) {
+        if ($this->getTransient($transient) !== false) {
             return false;
         }
-
-        return true;
-    }
-
-    /**
-     * Copy the file to a temporary file: from disk when it's in the uploads folder, otherwise by downloading it.
-     * @param string $file_url URL of the download file.
-     * @return string|null The temporary file, or null on failure.
-     */
-    protected function copyToTemporaryFile(string $file_url): ?string
-    {
-        require_once ABSPATH . 'wp-admin/includes/file.php';
 
         $path = $this->getLocalPath($file_url);
 
-        if ($path === null) {
-            $tmpfname = download_url($file_url);
+        try {
+            $path === null
+                ? $this->release_manager->archive($release)
+                : $this->release_manager->archiveFile($release, $path);
+        } catch (SatispressException $exception) {
+            $this->setTransient($transient, true, self::RETRY_DELAY);
+            $this->logger->error('Error archiving {package} {version} from Easy Digital Downloads.', [
+                'exception' => $exception,
+                'package' => $package->getName(),
+                'version' => $version,
+            ]);
 
-            return is_wp_error($tmpfname) ? null : $tmpfname;
+            return false;
         }
 
-        $tmpfname = wp_tempnam($path);
-
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_copy
-        if (!copy($path, $tmpfname)) {
-            wp_delete_file($tmpfname);
-
-            return null;
-        }
-
-        return $tmpfname;
+        return true;
     }
 
     /**

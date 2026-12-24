@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPressEddLicensing\Integration;
 
-use SatisPress\Container;
-use SatisPress\Plugin;
+use DI\Container;
 use TheFrosty\SatisPressEddLicensing\Authentication\LicenseContext;
 use TheFrosty\SatisPressEddLicensing\Authentication\LicenseServer;
 use TheFrosty\SatisPressEddLicensing\Authentication\ServiceUser;
 use TheFrosty\SatisPressEddLicensing\Edd\Licenses;
 use TheFrosty\SatisPressEddLicensing\Integration\LicenseAuthentication;
+use TheFrosty\WpUtilities\Plugin\Plugin;
 use WP_UnitTestCase;
 
 /**
@@ -31,10 +31,12 @@ class LicenseAuthenticationTest extends WP_UnitTestCase
 
     public function testServerRunsAfterApiKeysAndBeforeTheFallback(): void
     {
-        $servers = apply_filters('satispress_authentication_servers', [
+        $servers = (array)apply_filters('satispress_authentication_servers', [
             20 => 'authentication.api_key',
             100 => 'authentication.unauthorized',
         ]);
+
+        ksort($servers);
 
         $this->assertSame(
             ['authentication.api_key', LicenseAuthentication::SERVER_ID, 'authentication.unauthorized'],
@@ -48,6 +50,6 @@ class LicenseAuthenticationTest extends WP_UnitTestCase
 
         do_action('satispress_compose', new Plugin(), $container);
 
-        $this->assertSame($this->server, $container[LicenseAuthentication::SERVER_ID]);
+        $this->assertSame($this->server, $container->get(LicenseAuthentication::SERVER_ID));
     }
 }

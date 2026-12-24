@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPressEddLicensing\Authentication;
 
-use SatisPress\Capabilities;
-use SatisPress\Package;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Package;
 use TheFrosty\SatisPressEddLicensing\Edd\ComposerDownloads;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use WP_User;
@@ -94,7 +94,7 @@ class LicensePermissions extends AbstractHookProvider
 
         $package = $args[0] ?? null;
 
-        if ($package instanceof Package && in_array($package->get_slug(), $this->getCoveredSlugs(), true)) {
+        if ($package instanceof Package && in_array($package->getSlug(), $this->getCoveredSlugs(), true)) {
             return [self::PACKAGE_CAPABILITIES[$cap]];
         }
 
