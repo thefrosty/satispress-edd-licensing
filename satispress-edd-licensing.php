@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SatisPress EDD Licensing
  * Plugin URI: https://github.com/thefrosty/satispress-edd-licensing
- * Description: Serve Easy Digital Downloads products as a private Composer repository with SatisPress, using Software Licensing keys for access.
+ * Description: Serve Easy Digital Downloads products with SatisPress, using license keys for Composer access.
  * Version: 0.1.0
  * Author: Austin Passy
  * Author URI: https://austin.passy.co/
@@ -20,20 +20,21 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPressEddLicensing;
 
+use function add_action;
+use function is_readable;
+
 defined('ABSPATH') || exit;
 
 /**
  * Plugin version.
- *
- * @var string
  */
 const VERSION = '0.1.0';
 
 // Zip installs bundle their own dependencies; Composer installs use the project's autoloader.
-if (\is_readable(__DIR__ . '/vendor/autoload.php')) {
+if (is_readable(__DIR__ . '/vendor/autoload.php')) {
     require_once __DIR__ . '/vendor/autoload.php';
 }
 
 // Every plugin is loaded by now, so EDD, Software Licensing and SatisPress can be checked.
 // Priority 1 runs before SatisPress composes its container (priority 5).
-\add_action('plugins_loaded', static fn() => Bootstrap::init(__FILE__), 1);
+add_action('plugins_loaded', static fn() => Bootstrap::init(__FILE__), 1);

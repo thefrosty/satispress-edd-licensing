@@ -16,13 +16,18 @@ class RequirementsNoticeTest extends WP_UnitTestCase
 
     private const array ERRORS = ['First problem.', 'Second <problem>.'];
 
-    public function testHooksAreAdded(): void
+    public function testNoticesRenderOnAdminNoticeHooks(): void
     {
-        $notice = new RequirementsNotice(self::ERRORS);
-        $notice->addHooks();
+        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+        (new RequirementsNotice(self::ERRORS))->addHooks();
 
-        $this->assertSame(10, has_action('admin_notices', [$notice, 'render']));
-        $this->assertSame(10, has_action('network_admin_notices', [$notice, 'render']));
+        foreach (['admin_notices', 'network_admin_notices'] as $hook) {
+            \ob_start();
+            do_action($hook);
+            $output = (string)\ob_get_clean();
+
+            $this->assertStringContainsString('First problem.', $output, $hook);
+        }
     }
 
     public function testRendersEachErrorEscaped(): void

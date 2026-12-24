@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TheFrosty\SatisPressEddLicensing;
 
 use function __;
+use function constant;
 use function defined;
 use function function_exists;
 use function sprintf;
@@ -35,22 +36,34 @@ class Requirements
         $version = $this->getSatisPressVersion();
 
         if ($version === null) {
-            $errors[] = __('SatisPress EDD Licensing requires SatisPress to be installed and active.', 'satispress-edd-licensing');
+            $errors[] = __(
+                'SatisPress EDD Licensing requires SatisPress to be installed and active.',
+                'satispress-edd-licensing'
+            );
         } elseif (version_compare($version, self::MINIMUM_SATISPRESS_VERSION, '<')) {
             $errors[] = sprintf(
                 /* translators: 1: Required SatisPress version, 2: Installed SatisPress version. */
-                __('SatisPress EDD Licensing requires SatisPress %1$s or later. You have %2$s.', 'satispress-edd-licensing'),
+                __(
+                    'SatisPress EDD Licensing requires SatisPress %1$s or later. You have %2$s.',
+                    'satispress-edd-licensing'
+                ),
                 self::MINIMUM_SATISPRESS_VERSION,
                 $version
             );
         }
 
         if (!$this->isEasyDigitalDownloadsActive()) {
-            $errors[] = __('SatisPress EDD Licensing requires Easy Digital Downloads to be active.', 'satispress-edd-licensing');
+            $errors[] = __(
+                'SatisPress EDD Licensing requires Easy Digital Downloads to be active.',
+                'satispress-edd-licensing'
+            );
         }
 
         if (!$this->isSoftwareLicensingActive()) {
-            $errors[] = __('SatisPress EDD Licensing requires EDD Software Licensing to be active.', 'satispress-edd-licensing');
+            $errors[] = __(
+                'SatisPress EDD Licensing requires EDD Software Licensing to be active.',
+                'satispress-edd-licensing'
+            );
         }
 
         return $errors;
@@ -71,7 +84,7 @@ class Requirements
      */
     protected function getSatisPressVersion(): ?string
     {
-        return defined('SatisPress\VERSION') ? (string)\constant('SatisPress\VERSION') : null;
+        return defined('SatisPress\VERSION') ? (string)constant('SatisPress\VERSION') : null;
     }
 
     /**
