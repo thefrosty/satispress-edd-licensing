@@ -1,0 +1,96 @@
+name: CI Tests
+
+# A change to only Markdown or docs/ skips CI.
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+
+permissions:
+  contents: read
+  pull-requests: read
+
+# Cancels all previous workflow runs for the same branch that have not yet completed.
+concurrency:
+  # The concurrency group contains the workflow name and the branch name.
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  run-phpcs:
+    name: Run PHPCS
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php-version: [ "8.4", "8.5" ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup
+        id: ci-setup
+        uses: thefrosty/wp-utilities-dev/actions/ci-setup@main
+        with:
+          extensions: 'curl'
+          extensions-cache-key: run-phpcs-${{ matrix.php-version }}
+          php-version: ${{ matrix.php-version }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tools: 'composer, cs2pr, phpcs'
+
+      - name: Run PHPCS
+        continue-on-error: false
+        id: phpcs
+        run: composer phpcs
+        env:
+          CHANGED_FILES: ${{ steps.ci-setup.outputs.files }}
+          PHP_VERSION: ${{ matrix.php-version }}
+
+      - name: Show PHPCS results in PR
+        if: ${{ always() && steps.phpcs.outcome == 'failure' && matrix.php-version == '8.4' }}
+        run: cs2pr ./phpcs-report.xml
+
+  run-phpunit:
+    name: Run PHPUnit (PHP ${{ matrix.php-version }}, WP ${{ matrix.wp-version }}${{ matrix.multisite && ', multisite' || '' }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: [ "8.4" ]
+        wp-version: [ 'latest' ]
+        multisite: [ false, true ]
+    env:
+      WORDPRESS_DB_NAME: wordpress_test
+      WORDPRESS_DB_PASS: root
+      WORDPRESS_DB_USER: root
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup PHP ${{ matrix.php-version }} and WordPress ${{ matrix.wp-version }}
+        id: ci-setup
+        uses: thefrosty/wp-utilities-dev/actions/ci-setup@main
+        with:
+          db-name: ${{ env.WORDPRESS_DB_NAME }}
+          db-pass: ${{ env.WORDPRESS_DB_PASS }}
+          db-user: ${{ env.WORDPRESS_DB_USER }}
+          extensions: 'curl, mysql, mysqli, zip'
+          extensions-cache-key: run-phpunit-${{ matrix.wp-version }}-${{ matrix.php-version }}
+          mysql: 'true'
+          php-version: ${{ matrix.php-version }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tools: 'composer, phpunit:11'
+          wp-tests: 'true'
+          wp-version: ${{ matrix.wp-version }}
+
+      - name: Run PHPUnit
+        run: composer phpunit
+        env:
+          # The WordPress test bootstrap installs a multisite network when WP_MULTISITE is "1".
+          WP_MULTISITE: ${{ matrix.multisite && '1' || '0' }}

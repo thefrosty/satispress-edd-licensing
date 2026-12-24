@@ -1,0 +1,36 @@
+# AGENTS.md
+
+Guidance for AI agents and contributors working in this repository.
+
+## What this is
+
+A WordPress plugin that lets an [Easy Digital Downloads](https://easydigitaldownloads.com/) store serve its products as a private Composer repository through [SatisPress](https://github.com/thefrosty/satispress). Customers authenticate with their EDD Software Licensing key and only see and install the products that key covers. Expired or revoked licenses lose access.
+
+It runs on the store, next to SatisPress, Easy Digital Downloads and EDD Software Licensing.
+
+## Requirements
+
+- PHP 8.4+, WordPress 7.0+.
+- SatisPress `Requirements::MINIMUM_SATISPRESS_VERSION` or later ([thefrosty/satispress](https://github.com/thefrosty/satispress), not cedaro/satispress). It's enforced with the `Requires Plugins: satispress` header plus a version check.
+- Easy Digital Downloads (or EDD Pro) and EDD Software Licensing, checked at runtime in `Requirements`, because their folder names vary.
+- Never `composer require` SatisPress: it's installed as a plugin on the store, and a second copy in `vendor/` would clash with it. It's only a dev dependency, for its classes in tests.
+
+## Layout
+
+- `satispress-edd-licensing.php`: plugin header, `VERSION`, autoloader, and `Bootstrap::init()` on `plugins_loaded` priority 1, before SatisPress composes its container at priority 5.
+- `src/Bootstrap.php`: builds the plugin with wp-utilities' `PluginFactory`; shows `WpAdmin\RequirementsNotice` when requirements aren't met.
+- `src/Requirements.php`: SatisPress, EDD and Software Licensing checks.
+- This plugin's own license and updates use [dwnload/edd-software-license-manager](https://github.com/dwnload/EddSoftwareLicenseManager). A lapsed license stops updates, never the store customers' Composer access.
+
+## Conventions
+
+- Built on [thefrosty/wp-utilities](https://github.com/thefrosty/wp-utilities): hook providers extend its `AbstractHookProvider` (`addHooks()`, `addAction()`, `addFilter()`). Classes that need the plugin implement `PluginAwareInterface` with `PluginAwareTrait` instead of taking it in the constructor. Prefer wp-utilities' helpers over the raw WordPress calls they wrap.
+- No magic strings or numbers where a constant exists or belongs; keep constants in alphabetical order. Hook priorities and argument counts are written as literals.
+- Write file and directory paths as literal strings.
+- Don't `composer require` a package that a dependency (such as wp-utilities) already brings.
+
+## Tests and checks
+
+- `composer phpunit` runs the WordPress test suite (`tests/unit`, PHPUnit ^11.1 via wp-phpunit). EDD Software Licensing is a paid plugin and isn't available in CI, so tests use stand-ins for the EDD functions and classes they need.
+- `composer phpcs` uses `phpcs-ruleset.xml`, built on TheFrostyCodingStandard from thefrosty/coding-standard.
+- Releases: publishing a GitHub release runs `.github/workflows/publish.yml`, which builds `satispress-edd-licensing.zip` with production dependencies and attaches it to the release.
