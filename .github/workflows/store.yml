@@ -73,6 +73,7 @@ jobs:
           cd "$WP_DIR"
           wp plugin install "$GITHUB_WORKSPACE/repo/build/satispress-edd-licensing.zip" --activate
           wp plugin list --fields=name,version,status
+          wp plugin is-active satispress-edd-licensing
 
       - name: Create products and licenses
         run: |

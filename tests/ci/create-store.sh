@@ -33,6 +33,8 @@ wp config set WP_DEBUG_DISPLAY false --raw
 wp core install --url="$WP_URL" --title='Store' --admin_user=admin --admin_password=password \
   --admin_email=ci@example.com --skip-email
 wp option update permalink_structure '/%postname%/'
+# Without this, EDD's onboarding redirects the first admin request, which ends the next WP-CLI command without an error.
+wp option update edd_onboarding_prevent_redirect 1
 wp plugin activate easy-digital-downloads satispress
 mkdir -p wp-content/mu-plugins
 cp "$ci_directory/software-licensing.php" wp-content/mu-plugins/
