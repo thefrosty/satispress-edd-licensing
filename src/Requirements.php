@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TheFrosty\SatisPressEddLicensing;
+
+use function __;
+use function defined;
+use function function_exists;
+use function sprintf;
+use function version_compare;
+
+/**
+ * Checks that SatisPress, Easy Digital Downloads and Software Licensing are active.
+ *
+ * WordPress' `Requires Plugins` header only enforces SatisPress: EDD and EDD Pro install under
+ * different folder names, and Software Licensing is a separate paid plugin.
+ * @package TheFrosty\SatisPressEddLicensing
+ */
+class Requirements
+{
+
+    /**
+     * Oldest SatisPress release with per-package view permission and lazy authentication servers.
+     */
+    public const string MINIMUM_SATISPRESS_VERSION = '4.2.0';
+
+    /**
+     * Messages for each unmet requirement.
+     * @return string[]
+     */
+    public function getErrors(): array
+    {
+        $errors = [];
+        $version = $this->getSatisPressVersion();
+
+        if ($version === null) {
+            $errors[] = __('SatisPress EDD Licensing requires SatisPress to be installed and active.', 'satispress-edd-licensing');
+        } elseif (version_compare($version, self::MINIMUM_SATISPRESS_VERSION, '<')) {
+            $errors[] = sprintf(
+                /* translators: 1: Required SatisPress version, 2: Installed SatisPress version. */
+                __('SatisPress EDD Licensing requires SatisPress %1$s or later. You have %2$s.', 'satispress-edd-licensing'),
+                self::MINIMUM_SATISPRESS_VERSION,
+                $version
+            );
+        }
+
+        if (!$this->isEasyDigitalDownloadsActive()) {
+            $errors[] = __('SatisPress EDD Licensing requires Easy Digital Downloads to be active.', 'satispress-edd-licensing');
+        }
+
+        if (!$this->isSoftwareLicensingActive()) {
+            $errors[] = __('SatisPress EDD Licensing requires EDD Software Licensing to be active.', 'satispress-edd-licensing');
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Whether every requirement is met.
+     * @return bool
+     */
+    public function isMet(): bool
+    {
+        return $this->getErrors() === [];
+    }
+
+    /**
+     * The active SatisPress version, or null when SatisPress isn't loaded.
+     * @return string|null
+     */
+    protected function getSatisPressVersion(): ?string
+    {
+        return defined('SatisPress\VERSION') ? (string)\constant('SatisPress\VERSION') : null;
+    }
+
+    /**
+     * Whether Easy Digital Downloads (or EDD Pro) is active.
+     * @return bool
+     */
+    protected function isEasyDigitalDownloadsActive(): bool
+    {
+        return function_exists('EDD');
+    }
+
+    /**
+     * Whether EDD Software Licensing is active.
+     * @return bool
+     */
+    protected function isSoftwareLicensingActive(): bool
+    {
+        return function_exists('edd_software_licensing');
+    }
+}
