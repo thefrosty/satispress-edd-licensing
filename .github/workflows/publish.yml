@@ -20,3 +20,5 @@ jobs:
 
       - name: Build and publish the zip
         uses: thefrosty/wp-utilities-dev/actions/publish-plugin@main
+        with:
+          without: thefrosty/satispress # Stores have it as a plugin.

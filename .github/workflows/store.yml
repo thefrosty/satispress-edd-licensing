@@ -1,7 +1,7 @@
 name: Store
 
-# Creates a store with Easy Digital Downloads and SatisPress, installs this plugin from its release zip, and installs a
-# product from the store with Composer and a license key. Then it checks the admin screens in a browser.
+# Creates a store with Easy Digital Downloads and SatisPress, installs this plugin from its release zip and with Composer,
+# and installs a product from the store with Composer and a license key. The zip install also runs the browser tests.
 #
 # EDD Software Licensing is a paid plugin, so tests/ci/software-licensing.php stands in for it.
 on:
@@ -21,8 +21,16 @@ concurrency:
 
 jobs:
   store:
-    name: License keys and browser tests
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - install: zip
+            name: Release zip and browser tests
+          - install: composer
+            name: Composer
     env:
       CI_DIR: ${{ github.workspace }}/repo/tests/ci
       DB_NAME: wordpress
@@ -67,18 +75,45 @@ jobs:
 
       - name: Build the zip
         id: zip
+        if: matrix.install == 'zip'
         uses: thefrosty/wp-utilities-dev/actions/publish-plugin@main
         with:
+          without: thefrosty/satispress
           working-directory: repo
 
       - name: Install the zip
+        if: matrix.install == 'zip'
         run: |
+          unzip -Z1 "$ZIP" | grep --quiet '/satispress/satispress.php$' && { echo "::error::SatisPress is in the zip"; exit 1; }
           cd "$WP_DIR"
           wp plugin install "$ZIP" --activate
           wp plugin list --fields=name,version,status
           wp plugin is-active satispress-edd-licensing
         env:
           ZIP: ${{ steps.zip.outputs.file }}
+
+      # Like Packagist: `git archive` leaves out what .gitattributes says, and the package's details come from the
+      # repository, with a version. Only this plugin requires SatisPress here.
+      - name: Install with Composer
+        if: matrix.install == 'composer'
+        run: |
+          mkdir dist
+          git -C repo archive --format=tar HEAD | tar -x -C dist
+          jq '. + {version: "dev-ci"}' repo/composer.json > dist/composer.json
+          cd "$SITE_DIR"
+          composer config repositories.ci "{\"type\": \"path\", \"url\": \"$GITHUB_WORKSPACE/dist\", \"options\": {\"symlink\": false}}"
+          composer config minimum-stability dev
+          composer config prefer-stable true
+          composer remove thefrosty/satispress --no-update
+          composer require thefrosty/satispress-edd-licensing:dev-ci --no-interaction --no-progress
+          test -f "$WP_DIR/wp-content/plugins/satispress/satispress.php"
+          if composer require 'thefrosty/satispress:^4.0' --dry-run --no-interaction; then
+            echo "::error::Composer accepted SatisPress 4"
+            exit 1
+          fi
+          cd "$WP_DIR"
+          wp plugin activate satispress-edd-licensing
+          wp plugin list --fields=name,version,status
 
       - name: Create products and licenses
         run: |
@@ -89,6 +124,7 @@ jobs:
         run: $CI_DIR/check-composer.sh
 
       - name: Run the browser tests
+        if: matrix.install == 'zip'
         uses: thefrosty/wp-utilities-dev/actions/playwright@main
         with:
           working-directory: repo/tests/e2e

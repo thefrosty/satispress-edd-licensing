@@ -31,13 +31,13 @@
     "php": "^8.4",
     "composer/installers": "^2.3",
     "dwnload/edd-software-license-manager": "^3.0",
+    "thefrosty/satispress": "^5.0@dev",
     "thefrosty/wp-utilities": "^4.8"
   },
   "require-dev": {
     "phpunit/phpunit": "^11.1",
     "roots/wordpress": "^7.1",
     "thefrosty/coding-standard": "dev-main",
-    "thefrosty/satispress": "^5.0@dev",
     "thefrosty/wp-utilities-dev": "dev-main",
     "wp-phpunit/wp-phpunit": "^7.1",
     "wp-plugin/easy-digital-downloads": "^3.5",
