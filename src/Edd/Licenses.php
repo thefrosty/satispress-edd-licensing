@@ -13,7 +13,9 @@ use function in_array;
 use function is_int;
 use function is_object;
 use function is_string;
-use function method_exists;
+use function strtotime;
+use function time;
+use function is_numeric;
 
 /**
  * Looks up EDD Software Licensing licenses and decides which downloads they cover.
@@ -56,7 +58,25 @@ class Licenses
         }
 
         // The status is only updated by EDD's daily cron, so check the date too.
-        return !method_exists($license, 'is_expired') || !$license->is_expired();
+        return !$this->isPastExpiration($license);
+    }
+
+    /**
+     * Whether a license that isn't lifetime is past its `expiration` (a timestamp, or a date string).
+     * @param object $license An `EDD_SL_License`.
+     * @return bool
+     */
+    protected function isPastExpiration(object $license): bool
+    {
+        if (!empty($license->is_lifetime) || empty($license->expiration)) {
+            return false;
+        }
+
+        $expiration = is_numeric($license->expiration)
+            ? (int)$license->expiration
+            : strtotime((string)$license->expiration);
+
+        return $expiration !== false && $expiration < time();
     }
 
     /**

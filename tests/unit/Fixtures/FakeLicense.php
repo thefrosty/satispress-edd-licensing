@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\SatisPressEddLicensing\Fixtures;
 
 /**
- * Stand-in for `EDD_SL_License`, with the properties and method the plugin reads.
+ * Stand-in for `EDD_SL_License`, with the documented properties the plugin reads.
  * @package TheFrosty\Tests\SatisPressEddLicensing\Fixtures
  */
 class FakeLicense
@@ -19,13 +19,9 @@ class FakeLicense
         public int $download_id,
         public string $status = 'active',
         public array $child_licenses = [],
-        public bool $expired = false,
+        public int|string $expiration = 0,
+        public bool $is_lifetime = false,
         public int $ID = 0
     ) {
-    }
-
-    public function is_expired(): bool // phpcs:ignore
-    {
-        return $this->expired;
     }
 }

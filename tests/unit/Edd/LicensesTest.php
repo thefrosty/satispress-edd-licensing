@@ -34,19 +34,27 @@ class LicensesTest extends WP_UnitTestCase
 
     public static function validityProvider(): array
     {
+        $past = time() - DAY_IN_SECONDS;
+        $future = time() + DAY_IN_SECONDS;
+
         return [
-            'active' => ['active', false, true],
-            'inactive (not activated on a site)' => ['inactive', false, true],
-            'expired' => ['expired', false, false],
-            'revoked' => ['disabled', false, false],
-            'active but past its expiration date' => ['active', true, false],
+            'active' => ['active', $future, false, true],
+            'inactive (not activated on a site)' => ['inactive', $future, false, true],
+            'no expiration date' => ['active', 0, false, true],
+            'expired' => ['expired', $future, false, false],
+            'revoked' => ['disabled', $future, false, false],
+            'active but past its expiration date' => ['active', $past, false, false],
+            'past date as a string' => ['active', gmdate('Y-m-d H:i:s', $past), false, false],
+            'lifetime with a past date' => ['active', $past, true, true],
         ];
     }
 
     #[DataProvider('validityProvider')]
-    public function testValidity(string $status, bool $expired, bool $valid): void
+    public function testValidity(string $status, int|string $expiration, bool $lifetime, bool $valid): void
     {
-        $this->assertSame($valid, (new Licenses())->isValid(new FakeLicense('key', 10, $status, [], $expired)));
+        $license = new FakeLicense('key', 10, $status, [], $expiration, $lifetime);
+
+        $this->assertSame($valid, (new Licenses())->isValid($license));
     }
 
     public function testCoveredDownloadsIncludeValidBundleChildren(): void
