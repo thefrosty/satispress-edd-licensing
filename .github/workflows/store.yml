@@ -66,14 +66,19 @@ jobs:
         run: $CI_DIR/create-store.sh
 
       - name: Build the zip
-        run: repo/.github/scripts/build.sh
+        id: zip
+        uses: thefrosty/wp-utilities-dev/actions/publish-plugin@main
+        with:
+          working-directory: repo
 
       - name: Install the zip
         run: |
           cd "$WP_DIR"
-          wp plugin install "$GITHUB_WORKSPACE/repo/build/satispress-edd-licensing.zip" --activate
+          wp plugin install "$ZIP" --activate
           wp plugin list --fields=name,version,status
           wp plugin is-active satispress-edd-licensing
+        env:
+          ZIP: ${{ steps.zip.outputs.file }}
 
       - name: Create products and licenses
         run: |
