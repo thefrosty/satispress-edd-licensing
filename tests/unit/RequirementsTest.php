@@ -19,7 +19,7 @@ class RequirementsTest extends WP_UnitTestCase
     {
         $requirements = $this->getRequirements(Requirements::MINIMUM_SATISPRESS_VERSION, true, true);
 
-        $this->assertTrue($requirements->isMet());
+        $this->assertTrue($requirements->areMet());
         $this->assertSame([], $requirements->getErrors());
     }
 
@@ -39,7 +39,7 @@ class RequirementsTest extends WP_UnitTestCase
         $requirements = $this->getRequirements($version, $edd, $licensing);
         $errors = $requirements->getErrors();
 
-        $this->assertFalse($requirements->isMet());
+        $this->assertFalse($requirements->areMet());
         $this->assertCount(1, $errors);
         $this->assertStringContainsString($message, $errors[0]);
     }
@@ -51,7 +51,7 @@ class RequirementsTest extends WP_UnitTestCase
 
     public function testNewerSatisPressIsAccepted(): void
     {
-        $this->assertTrue($this->getRequirements('5.0.0', true, true)->isMet());
+        $this->assertTrue($this->getRequirements('5.0.0', true, true)->areMet());
     }
 
     private function getRequirements(?string $version, bool $edd, bool $licensing): Requirements
