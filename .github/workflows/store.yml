@@ -1,0 +1,100 @@
+name: Store
+
+# Creates a store with Easy Digital Downloads and SatisPress, installs this plugin from its release zip, and installs a
+# product from the store with Composer and a license key. Then it checks the admin screens in a browser.
+#
+# EDD Software Licensing is a paid plugin, so tests/ci/software-licensing.php stands in for it.
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancels all previous workflow runs for the same branch that have not yet completed.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  store:
+    name: License keys and browser tests
+    runs-on: ubuntu-latest
+    env:
+      CI_DIR: ${{ github.workspace }}/repo/tests/ci
+      DB_NAME: wordpress
+      SITE_DIR: ${{ github.workspace }}/site
+      WP_DIR: ${{ github.workspace }}/site/wordpress
+      WP_URL: http://127.0.0.1:8080
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          path: repo
+
+      # The runner's own MySQL (8.4 on ubuntu-latest, root/root), in place of a service container.
+      - name: Start MySQL
+        run: |
+          sudo systemctl start mysql.service
+          for _ in $(seq 1 30); do mysqladmin ping --host=127.0.0.1 --user=root --password=root --silent 2>/dev/null && break; sleep 1; done
+          mysqladmin create "$DB_NAME" --host=127.0.0.1 --user=root --password=root
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: curl, mysqli, zip
+          tools: composer:v2, wp-cli
+        env:
+          COMPOSER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Ensure WP-CLI
+        run: |
+          # setup-php's wp-cli download occasionally fails; fall back to the official phar.
+          if ! command -v wp > /dev/null; then
+            curl -sSfL --retry 5 --retry-all-errors -o wp-cli.phar \
+              https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+            sudo install -m 0755 wp-cli.phar /usr/local/bin/wp
+          fi
+
+      - name: Create the store
+        run: $CI_DIR/create-store.sh
+
+      - name: Build the zip
+        run: repo/.github/scripts/build.sh
+
+      - name: Install the zip
+        run: |
+          cd "$WP_DIR"
+          wp plugin install "$GITHUB_WORKSPACE/repo/build/satispress-edd-licensing.zip" --activate
+          wp plugin list --fields=name,version,status
+
+      - name: Create products and licenses
+        run: |
+          cd "$WP_DIR"
+          wp eval-file "$CI_DIR/create-products.php"
+
+      - name: Install a product with a license key
+        run: $CI_DIR/check-composer.sh
+
+      - name: Run the browser tests
+        uses: thefrosty/wp-utilities-dev/actions/playwright@main
+        with:
+          working-directory: repo/tests/e2e
+          base-url: ${{ env.WP_URL }}
+
+      - name: Check for PHP errors
+        if: always()
+        run: |
+          log="$WP_DIR/wp-content/debug.log"
+          [ -f "$log" ] || exit 0
+          cat "$log"
+          if grep -E 'PHP (Fatal|Parse) error|Uncaught|plugins/satispress' "$log" | grep -vq 'plugins/easy-digital-downloads/'; then
+            echo "::error::PHP errors were logged"
+            exit 1
+          fi

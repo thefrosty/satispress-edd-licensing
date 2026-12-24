@@ -1,71 +1,48 @@
-####################################################################################
-# GitHub Action:
-# Whenever creating a new release of the source code.
-####################################################################################
-# Steps to execute:
-# - Checkout the source code
-# - Run "composer install" for production (required dependencies are already under vendor/)
-# - Create a .zip file, excluding:
-#   - All hidden files (.git, .gitignore, etc)
-#   - All development files, ending in .dist or .xml
-#   - All composer files <= after installing dependencies, no need for them anymore
-#   - Markdown files concerning development
-#   - JS Package files.
-#   - Folder build/ <= created only to store the .zip file
-#   - Folder bin/ <= not needed for the plugin
-#   - Folder tests/ <= not needed for the plugin
-# - Upload the .zip file as an artifact to the action (this step is possibly optional)
-# - Upload the .zip file as a release, for download
-####################################################################################
 name: Generate Installable Plugin and Upload as Release Asset
 
+# When a release is published, this builds the plugin with its production dependencies (.github/scripts/build.sh) and
+# adds it to the release as satispress-edd-licensing.zip, the file to upload to the store.
 on:
   release:
     types: [ published ]
 
+permissions:
+  contents: write
+
 jobs:
-  Build:
+  build:
     name: Build and Upload Release
     runs-on: ubuntu-latest
+    env:
+      TAG_NAME: ${{ github.event.release.tag_name }}
+
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set Release Version env
+      # The store offers updates by comparing its version with the installed plugin's, so they have to match.
+      - name: Check the version
         run: |
-          VERSION=${{ github.event.release.tag_name }}
-          echo "Release Version: ${VERSION//v}"
-          echo "RELEASE_VERSION=${VERSION//v}" >> $GITHUB_ENV
+          version=$(sed -n 's/^ \* Version: //p' satispress-edd-licensing.php)
+          constant=$(sed -n "s/^const VERSION = '\(.*\)';$/\1/p" satispress-edd-licensing.php)
+          if [ "$version" != "${TAG_NAME#v}" ] || [ "$constant" != "${TAG_NAME#v}" ]; then
+            echo "::error::The release is $TAG_NAME, but satispress-edd-licensing.php has $version and $constant."
+            exit 1
+          fi
 
-      # see https://github.com/shivammathur/setup-php
-      - name: Use PHP 8.4
+      - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.4
+          php-version: '8.4'
           coverage: none
+          tools: composer:v2
         env:
           COMPOSER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build project for production
-        run: |
-          echo "Release Version: ${{ github.event.release.tag_name }}"
-          composer update --no-dev --optimize-autoloader
-          mkdir build
+      - name: Build the zip
+        run: .github/scripts/build.sh
 
-      - name: Create artifact
-        uses: montudor/action-zip@v1
-        with:
-          args: zip -X -r build/${{ github.event.repository.name }}.zip . -x *.git* bin** node_modules/\* .* "*/\.*" *.dist *.xml *.neon composer.* package*.json AGENTS.md CLAUDE.md docs** tests** build**
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.event.repository.name }}
-          path: build/${{ github.event.repository.name }}.zip
-
-      - name: Upload to release
+      - name: Upload to the release
         uses: softprops/action-gh-release@v3
         with:
-          files: build/${{ github.event.repository.name }}.zip
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # This token is provided by Actions, you do not need to create your own token
+          files: build/satispress-edd-licensing.zip

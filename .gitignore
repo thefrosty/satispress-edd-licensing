@@ -1,9 +1,13 @@
 .DS_Store
 /.idea
 /build/
-/composer.lock
 /composer.local.json
+/composer.lock
 /tests/.phpunit.cache
+/tests/e2e/playwright-report/
+/tests/e2e/test-results/
 /vendor/
 /wordpress/
+node_modules/
+package-lock.json
 phpcs-report.xml
