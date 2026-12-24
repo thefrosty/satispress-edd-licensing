@@ -23,6 +23,9 @@ tests_add_filter('muplugins_loaded', function () {
 
 // Load Easy Digital Downloads from the dev dependencies, and EDD Software Licensing when a path to it is given
 // (it's a paid plugin, so CI doesn't have it): EDD_SL_PLUGIN_FILE=/path/to/edd-software-licensing.php composer phpunit
+// EDD_DOING_TESTS makes EDD create its database tables as it loads, as in EDD's own tests.
+define('EDD_DOING_TESTS', true);
+
 tests_add_filter('muplugins_loaded', static function (): void {
     require dirname(__DIR__) . '/vendor/wp-plugin/easy-digital-downloads/easy-digital-downloads.php';
 
@@ -43,7 +46,7 @@ if (getenv('WP_MULTISITE') === '1' && !defined('WP_TESTS_MULTISITE')) {
 // Start up the WP testing environment.
 require $_tests_dir . '/includes/bootstrap.php';
 
-// Create EDD's tables and options.
+// Set up EDD's options and post types.
 edd_install();
 
 // Stand-ins for the Software Licensing functions, unless the real plugin is loaded.
