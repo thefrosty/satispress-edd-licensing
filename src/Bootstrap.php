@@ -7,6 +7,8 @@ namespace TheFrosty\SatisPressEddLicensing;
 use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use Dwnload\EddSoftwareLicenseManager\Edd\LicenseManager;
 use Dwnload\EddSoftwareLicenseManager\Edd\PluginUpdater;
+use Dwnload\WpSettingsApi\SettingsApiFactory;
+use Dwnload\WpSettingsApi\WpSettingsApi;
 use TheFrosty\SatisPressEddLicensing\Authentication\LicenseContext;
 use TheFrosty\SatisPressEddLicensing\Authentication\LicensePermissions;
 use TheFrosty\SatisPressEddLicensing\Authentication\LicenseServer;
@@ -18,10 +20,13 @@ use TheFrosty\SatisPressEddLicensing\Edd\SoftwareLicensing;
 use TheFrosty\SatisPressEddLicensing\Integration\LicenseAuthentication;
 use TheFrosty\SatisPressEddLicensing\Integration\PackageSource;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\DownloadSettings;
+use TheFrosty\SatisPressEddLicensing\WpAdmin\LicenseField;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\RequirementsNotice;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
-use function is_admin;
+use TheFrosty\WpUtilities\Utils\Composer;
+use TheFrosty\WpUtilities\WpAdmin\DisablePluginAutoUpdates;
+use TheFrosty\WpUtilities\WpAdmin\DisablePluginUpdateCheck;
 
 /**
  * Builds the plugin once every other plugin has loaded.
@@ -53,7 +58,12 @@ class Bootstrap
     public const string ITEM_NAME = 'SatisPress EDD Licensing';
 
     /**
-     * Plugin slug.
+     * Prefix of the settings page's options.
+     */
+    public const string SETTINGS_PREFIX = 'satispress_edd_licensing_';
+
+    /**
+     * Plugin slug. The license's settings page has the same slug.
      */
     public const string SLUG = 'satispress-edd-licensing';
 
@@ -65,6 +75,7 @@ class Bootstrap
     public static function init(string $file = FILE): Plugin
     {
         $plugin = PluginFactory::create(self::SLUG, $file);
+        self::addLicensing($plugin, $file);
         $requirements = new Requirements();
 
         if (!$requirements->areMet()) {
@@ -86,19 +97,17 @@ class Bootstrap
             ->add(new LicensePermissions($context, $user, $downloads))
             ->add(new LicenseAuthentication(new LicenseServer(new Licenses(), $context, $user)));
 
-        if (is_admin()) {
-            self::addLicensing($plugin, $file);
-        }
-
         $plugin->initialize();
 
         return $plugin;
     }
 
     /**
-     * This plugin's own license: its settings field and updates from the store.
+     * This plugin's own license: its settings page and updates from the store.
      *
-     * A lapsed license stops updates, but never Composer access for the store's customers.
+     * A lapsed license stops updates, but never Composer access for the store's customers. This runs for every
+     * request, because WordPress checks licenses and updates with cron, and even if the requirements aren't met,
+     * because an update can be what fixes that. Composer updates the plugin if it was installed with Composer.
      * @param Plugin $plugin Plugin instance.
      * @param string $file Main plugin file.
      */
@@ -113,8 +122,29 @@ class Bootstrap
             'version' => VERSION,
         ];
 
+        $settings = SettingsApiFactory::create([
+            'domain' => self::SLUG,
+            'file' => $file,
+            'menu-slug' => self::SLUG,
+            'menu-title' => self::ITEM_NAME,
+            'page-title' => self::ITEM_NAME,
+            'prefix' => self::SETTINGS_PREFIX,
+            'version' => VERSION,
+        ]);
+
         $plugin
+            ->add(new WpSettingsApi($settings))
             ->add(new LicenseManager($plugin, $data))
-            ->add(new PluginUpdater(self::API_URL, $file, $data));
+            ->add(new LicenseField());
+
+        if (Composer::isComposerInstall($plugin)) {
+            $plugin
+                ->add(new DisablePluginAutoUpdates())
+                ->add(new DisablePluginUpdateCheck());
+
+            return;
+        }
+
+        $plugin->add(new PluginUpdater(self::API_URL, $file, $data));
     }
 }

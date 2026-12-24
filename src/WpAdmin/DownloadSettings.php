@@ -8,12 +8,14 @@ use TheFrosty\SatisPressEddLicensing\Edd\ComposerSettings;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use TheFrosty\WpUtilities\PostMeta\Fields\Checkbox;
 use TheFrosty\WpUtilities\PostMeta\Fields\Select;
-use TheFrosty\WpUtilities\PostMeta\Fields\Text;
 use TheFrosty\WpUtilities\PostMeta\FieldsRegistrar;
 use TheFrosty\WpUtilities\PostMeta\MetaBoxContext;
 use TheFrosty\WpUtilities\PostMeta\PostMetaManager;
 use function __;
+use function get_current_screen;
 use function is_admin;
+use function wp_enqueue_style;
+use const TheFrosty\SatisPressEddLicensing\VERSION;
 
 /**
  * Composer settings on each EDD download: whether it's served, and as which package type and slug.
@@ -28,11 +30,36 @@ class DownloadSettings extends AbstractHookProvider
     public const string BOX_ID = 'satispress_edd_composer';
 
     /**
+     * Handle of the meta box's stylesheet.
+     */
+    public const string STYLE_HANDLE = 'satispress-edd-download-settings';
+
+    /**
      * Add class hooks.
      */
     public function addHooks(): void
     {
+        $this->addAction('admin_enqueue_scripts', [$this, 'enqueueStyle']);
         $this->addAction('init', [$this, 'register']);
+    }
+
+    /**
+     * Load the meta box's stylesheet on the download's edit screen.
+     */
+    protected function enqueueStyle(): void
+    {
+        $screen = get_current_screen();
+
+        if ($screen?->base !== 'post' || $screen->post_type !== ComposerSettings::POST_TYPE) {
+            return;
+        }
+
+        wp_enqueue_style(
+            self::STYLE_HANDLE,
+            $this->getPlugin()->getUrl('assets/css/download-settings.css'),
+            [],
+            VERSION
+        );
     }
 
     /**
@@ -61,11 +88,7 @@ class DownloadSettings extends AbstractHookProvider
         ], ComposerSettings::POST_TYPE);
 
         FieldsRegistrar::add([
-            'description' => __(
-                'The Composer package name after the vendor. Leave empty to use the download slug.',
-                'satispress-edd-licensing'
-            ),
-            'field' => Text::class,
+            'field' => SlugField::class,
             'id' => ComposerSettings::META_SLUG,
             'label' => __('Package slug', 'satispress-edd-licensing'),
             'sanitize_callback' => 'sanitize_title',

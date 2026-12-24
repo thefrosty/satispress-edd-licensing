@@ -36,6 +36,10 @@ tests_add_filter('muplugins_loaded', static function (): void {
     }
 });
 
+tests_add_filter('muplugins_loaded', static function (): void {
+    require dirname(__DIR__) . '/satispress-edd-licensing.php';
+});
+
 // Run as multisite when WP_MULTISITE=1 (CI matrix); wp-tests-config.php then defines the network constants.
 // Defined here, not in wp-tests-config.php: core's install.php loads that config in a separate process,
 // before the network tables exist, and must not boot as multisite.

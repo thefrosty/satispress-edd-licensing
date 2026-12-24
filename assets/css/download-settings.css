@@ -1,0 +1,18 @@
+/* The "Composer (SatisPress)" box on the download's edit screen. */
+#satispress_edd_composer label {
+  display: block;
+  margin: 12px 0 4px;
+}
+
+#satispress_edd_composer .field-title {
+  display: block;
+  margin-bottom: 4px;
+}
+
+#satispress_edd_composer input[type="text"],
+#satispress_edd_composer select {
+  box-sizing: border-box;
+  margin: 0;
+  max-width: none;
+  width: 100%;
+}

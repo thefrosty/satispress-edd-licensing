@@ -28,7 +28,9 @@ It runs on the store, next to SatisPress, Easy Digital Downloads and EDD Softwar
 - `src/Authentication/LicenseContext.php` holds the covered download IDs for the request; `src/Authentication/LicensePermissions.php` gives the service user SatisPress' view and download capabilities, and maps `satispress_view_package` / `satispress_download_package` to `do_not_allow` for packages the license doesn't cover.
 - `src/Authentication/ServiceUser.php`: the no-role user license key requests act as. It can't log in or use application passwords.
 - `src/Integration/LicenseAuthentication.php`: registers the server in SatisPress' container (PHP-DI, `$container->set()`) on `satispress_compose`, at priority 30 of `satispress_authentication_servers` (after API keys, before the unauthorized fallback).
-- This plugin's own license and updates use [dwnload/edd-software-license-manager](https://github.com/dwnload/EddSoftwareLicenseManager). A lapsed license stops updates, never the store customers' Composer access.
+- This plugin's own license and updates use [dwnload/edd-software-license-manager](https://github.com/dwnload/EddSoftwareLicenseManager), whose license field needs a `WpSettingsApi` page with this plugin's slug. `Bootstrap::addLicensing()` adds both for every request, not only in the admin, because cron checks licenses and updates. Composer installs don't get `PluginUpdater`. A lapsed license stops updates, never the store customers' Composer access.
+- `src/WpAdmin/SlugField.php` and `src/WpAdmin/LicenseField.php` make up for what wp-utilities' and WpSettingsApi's fields don't have yet: a description, and a label that's connected to its input.
+- Admin screens meet WCAG 2.2 AA.
 
 SatisPress' extension points are described in its [docs/extending.md](https://github.com/thefrosty/satispress/blob/develop/docs/extending.md). Use those instead of replacing SatisPress' own container entries.
 
