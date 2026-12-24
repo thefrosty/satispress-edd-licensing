@@ -62,3 +62,16 @@ Then they require the packages their license covers, such as `composer require s
 A key sees and installs only the products its license covers, including each product in a bundle. A license counts while it's `active` or `inactive` (not yet activated on a site, which Composer-only customers may never do). Expired and revoked licenses are refused on the next Composer request.
 
 License key requests run as a dedicated `satispress-edd-licensing` user with no role. It can't log in or use application passwords, and its only access is what the license grants for that request.
+
+## Development
+
+```bash
+composer install
+composer tests
+```
+
+The tests run against WordPress and Easy Digital Downloads (installed from [WP Packages](https://wp-packages.org/)). EDD Software Licensing is a paid plugin, so it isn't installed: the tests use stand-ins for it. To check those stand-ins against the real plugin, point the tests at your copy:
+
+```bash
+EDD_SL_PLUGIN_FILE=/path/to/edd-software-licensing/edd-software-licenses.php composer phpunit
+```

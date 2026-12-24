@@ -29,6 +29,7 @@ class LicenseServerTest extends WP_UnitTestCase
     public function set_up(): void
     {
         parent::set_up();
+        FakeSoftwareLicensing::requireStandIn($this);
         $this->context = new LicenseContext();
         $this->server = new LicenseServer(new Licenses(), $this->context, new ServiceUser());
     }

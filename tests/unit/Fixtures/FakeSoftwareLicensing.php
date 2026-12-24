@@ -23,6 +23,16 @@ class FakeSoftwareLicensing
         return $license;
     }
 
+    /**
+     * Skip a test that registers fake licenses when the real Software Licensing is loaded.
+     */
+    public static function requireStandIn(\PHPUnit\Framework\TestCase $test): void
+    {
+        if (!\edd_software_licensing() instanceof self) {
+            $test->markTestSkipped('Uses the Software Licensing stand-in; the real plugin is loaded.');
+        }
+    }
+
     public static function reset(): void
     {
         self::$licenses = [];

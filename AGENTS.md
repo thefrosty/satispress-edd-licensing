@@ -39,6 +39,7 @@ It runs on the store, next to SatisPress, Easy Digital Downloads and EDD Softwar
 
 ## Tests and checks
 
-- `composer phpunit` runs the WordPress test suite (`tests/unit`, PHPUnit ^11.1 via wp-phpunit). EDD Software Licensing is a paid plugin and isn't available in CI, so tests use stand-ins for the EDD functions and classes they need.
+- `composer phpunit` runs the WordPress test suite (`tests/unit`, PHPUnit ^11.1 via wp-phpunit) with the real Easy Digital Downloads, a dev dependency from [WP Packages](https://wp-packages.org/) (`wp-plugin/easy-digital-downloads`; use `wp-plugin/*`, never `wpackagist-plugin/*`).
+- EDD Software Licensing is a paid plugin and isn't available in CI, so tests use stand-ins (`tests/unit/Fixtures/FakeSoftwareLicensing.php`, `FakeLicense.php`) for `edd_software_licensing()` and `EDD_SL_License`. `tests/unit/Contract/` checks those assumptions against the real plugin, and is skipped unless it's loaded: `EDD_SL_PLUGIN_FILE=/path/to/edd-software-licensing/edd-software-licenses.php composer phpunit`. With it loaded, the tests that need the stand-in are skipped instead.
 - `composer phpcs` uses `phpcs-ruleset.xml`, built on TheFrostyCodingStandard from thefrosty/coding-standard.
 - Releases: publishing a GitHub release runs `.github/workflows/publish.yml`, which builds `satispress-edd-licensing.zip` with production dependencies and attaches it to the release.

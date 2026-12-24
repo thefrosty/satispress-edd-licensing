@@ -17,6 +17,12 @@ use WP_UnitTestCase;
 class LicensesTest extends WP_UnitTestCase
 {
 
+    public function set_up(): void
+    {
+        parent::set_up();
+        FakeSoftwareLicensing::requireStandIn($this);
+    }
+
     public function tear_down(): void
     {
         FakeSoftwareLicensing::reset();
