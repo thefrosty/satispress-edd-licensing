@@ -4,8 +4,6 @@ Serve your [Easy Digital Downloads](https://easydigitaldownloads.com/) products 
 
 Customers log in to Composer with their license key, and only see and install the products that key covers. Expired or revoked licenses lose access.
 
-> Work in progress: the plugin is being built in pull requests.
-
 ## Requirements
 
 - PHP 8.4 or later and WordPress 7.0 or later
@@ -37,3 +35,30 @@ On each download's edit screen, the **Composer (SatisPress)** box has:
 - **Package slug**: the Composer package name after SatisPress' vendor, for example `satispress/premium-plugin`. Leave it empty to use the download's slug. It must not match a plugin or theme SatisPress already manages.
 
 The package's releases come from Software Licensing: the download's version and the file it sends as updates. The first time SatisPress sees a version, it stores a copy of that file, so every version from then on stays installable. Versions released before this plugin was installed aren't available unless you add them.
+
+## Customer setup
+
+Customers add your SatisPress repository to their project's `composer.json`:
+
+```json
+{
+  "repositories": [
+    {
+      "type": "composer",
+      "url": "https://example.com/satispress/"
+    }
+  ]
+}
+```
+
+They log in with their license key as the username and the word `license` as the password:
+
+```bash
+composer config http-basic.example.com <license-key> license
+```
+
+Then they require the packages their license covers, such as `composer require satispress/premium-plugin`.
+
+A key sees and installs only the products its license covers, including each product in a bundle. A license counts while it's `active` or `inactive` (not yet activated on a site, which Composer-only customers may never do). Expired and revoked licenses are refused on the next Composer request.
+
+License key requests run as a dedicated `satispress-edd-licensing` user with no role. It can't log in or use application passwords, and its only access is what the license grants for that request.

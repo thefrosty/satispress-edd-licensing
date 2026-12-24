@@ -7,9 +7,15 @@ namespace TheFrosty\SatisPressEddLicensing;
 use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use Dwnload\EddSoftwareLicenseManager\Edd\LicenseManager;
 use Dwnload\EddSoftwareLicenseManager\Edd\PluginUpdater;
+use TheFrosty\SatisPressEddLicensing\Authentication\LicenseContext;
+use TheFrosty\SatisPressEddLicensing\Authentication\LicensePermissions;
+use TheFrosty\SatisPressEddLicensing\Authentication\LicenseServer;
+use TheFrosty\SatisPressEddLicensing\Authentication\ServiceUser;
 use TheFrosty\SatisPressEddLicensing\Edd\ComposerDownloads;
 use TheFrosty\SatisPressEddLicensing\Edd\ComposerSettings;
+use TheFrosty\SatisPressEddLicensing\Edd\Licenses;
 use TheFrosty\SatisPressEddLicensing\Edd\SoftwareLicensing;
+use TheFrosty\SatisPressEddLicensing\Integration\LicenseAuthentication;
 use TheFrosty\SatisPressEddLicensing\Integration\PackageSource;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\DownloadSettings;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\RequirementsNotice;
@@ -69,10 +75,16 @@ class Bootstrap
         }
 
         $settings = new ComposerSettings();
+        $downloads = new ComposerDownloads($settings);
+        $context = new LicenseContext();
+        $user = new ServiceUser();
 
         $plugin
             ->add(new DownloadSettings())
-            ->add(new PackageSource(new ComposerDownloads($settings), $settings, new SoftwareLicensing()));
+            ->add(new PackageSource($downloads, $settings, new SoftwareLicensing()))
+            ->add($user)
+            ->add(new LicensePermissions($context, $user, $downloads))
+            ->add(new LicenseAuthentication(new LicenseServer(new Licenses(), $context, $user)));
 
         if (is_admin()) {
             self::addLicensing($plugin, $file);
