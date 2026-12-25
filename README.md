@@ -26,7 +26,7 @@ Enter this plugin's license key on **Settings → SatisPress EDD Licensing** to 
 
 ## Serving a download through Composer
 
-<img src="docs/download-settings.png" width="280" align="right" alt="The Composer (SatisPress) box, with the Serve with Composer checkbox, the package type and the package slug.">
+<img src="docs/download-settings.png" width="280" align="right" alt="The Composer (SatisPress) box, with the release's status, the Serve with Composer checkbox, the package type and the package slug.">
 
 On each download's edit screen, the **Composer (SatisPress)** box has:
 
@@ -34,7 +34,9 @@ On each download's edit screen, the **Composer (SatisPress)** box has:
 - **Package type**: plugin or theme.
 - **Package slug**: the Composer package name after SatisPress' vendor, for example `satispress/premium-plugin`. Leave it empty to use the download's slug. It must not match a plugin or theme SatisPress already manages.
 
-The package's releases come from Software Licensing: the download's version and the file it sends as updates. The first time SatisPress sees a version, it stores a copy of that file, so every version from then on stays installable. Versions released before this plugin was installed aren't available unless you add them.
+The package's releases come from Software Licensing: the **Version Number** and **Update File** in the download's licensing settings, under **Versions**. A download without a version number has no releases, so it isn't in `packages.json`. The first time SatisPress loads its packages with a new version, it stores a copy of that file, so every version from then on stays installable. Versions released before this plugin was installed aren't available unless you add them.
+
+The box says whether customers can install the current version, or what's missing: a version number, a file, or a zip that Composer can install. Zips can't have a `__MACOSX` folder, which macOS adds when you compress a folder in Finder.
 
 To store new versions right after you publish them, instead of when the first customer asks, run `wp satispress warm`. If a file can't be read or downloaded, the error is in SatisPress' log and the file is tried again after 15 minutes.
 

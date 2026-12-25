@@ -19,8 +19,10 @@ use TheFrosty\SatisPressEddLicensing\Edd\Licenses;
 use TheFrosty\SatisPressEddLicensing\Edd\SoftwareLicensing;
 use TheFrosty\SatisPressEddLicensing\Integration\LicenseAuthentication;
 use TheFrosty\SatisPressEddLicensing\Integration\PackageSource;
+use TheFrosty\SatisPressEddLicensing\RestApi\ReleaseStatusRoute;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\DownloadSettings;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\LicenseField;
+use TheFrosty\SatisPressEddLicensing\WpAdmin\ReleaseNotice;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\RequirementsNotice;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
@@ -96,10 +98,14 @@ class Bootstrap
         $downloads = new ComposerDownloads($settings);
         $context = new LicenseContext();
         $user = new ServiceUser();
+        $source = new PackageSource($downloads, $settings, new SoftwareLicensing());
+        $notice = new ReleaseNotice($settings, $source);
 
         $plugin
-            ->add(new DownloadSettings())
-            ->add(new PackageSource($downloads, $settings, new SoftwareLicensing()))
+            ->add($source)
+            ->add($notice)
+            ->add(new ReleaseStatusRoute($notice))
+            ->add(new DownloadSettings($notice))
             ->add($user)
             ->add(new LicensePermissions($context, $user, $downloads))
             ->add(new LicenseAuthentication(new LicenseServer(new Licenses(), $context, $user)));
