@@ -46,6 +46,19 @@ class DownloadSettingsTest extends WP_UnitTestCase
         $this->assertSame('my-premium-plugin', get_post_meta($download_id, ComposerSettings::META_SLUG, true));
     }
 
+    public function testEmptySlugStaysEmpty(): void
+    {
+        $download_id = self::factory()->post->create([
+            'post_name' => 'premium-plugin',
+            'post_type' => ComposerSettings::POST_TYPE,
+        ]);
+
+        update_post_meta($download_id, ComposerSettings::META_SLUG, '');
+
+        $this->assertSame('', get_post_meta($download_id, ComposerSettings::META_SLUG, true));
+        $this->assertSame('premium-plugin', new ComposerSettings()->getSlug($download_id));
+    }
+
     public function testSlugFieldIsDescribed(): void
     {
         $manager = $this->createStub(MetaManagerInterface::class);

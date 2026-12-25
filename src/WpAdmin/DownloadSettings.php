@@ -14,6 +14,7 @@ use TheFrosty\WpUtilities\PostMeta\PostMetaManager;
 use function __;
 use function get_current_screen;
 use function is_admin;
+use function sanitize_title;
 use function wp_enqueue_style;
 use const TheFrosty\SatisPressEddLicensing\VERSION;
 
@@ -91,7 +92,8 @@ class DownloadSettings extends AbstractHookProvider
             'field' => SlugField::class,
             'id' => ComposerSettings::META_SLUG,
             'label' => __('Package slug', 'satispress-edd-licensing'),
-            'sanitize_callback' => 'sanitize_title',
+            // Not `sanitize_title` itself: WordPress also passes the meta key, its fallback for an empty title.
+            'sanitize_callback' => static fn(mixed $slug): string => sanitize_title((string)$slug),
             'single' => true,
         ], ComposerSettings::POST_TYPE);
 
