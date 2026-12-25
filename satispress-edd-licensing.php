@@ -3,7 +3,7 @@
  * Plugin Name: SatisPress EDD Licensing
  * Plugin URI: https://github.com/thefrosty/satispress-edd-licensing
  * Description: Serve Easy Digital Downloads products with SatisPress, using license keys for Composer access.
- * Version: 0.1.3
+ * Version: 0.1.4
  * Author: Austin Passy
  * Author URI: https://austin.passy.co/
  * License: GPL-2.0-or-later
@@ -34,7 +34,7 @@ const FILE = __FILE__;
 /**
  * Plugin version.
  */
-const VERSION = '0.1.3';
+const VERSION = '0.1.4';
 
 // Zip installs bundle their own dependencies; Composer installs use the project's autoloader.
 if (is_readable(__DIR__ . '/vendor/autoload.php')) {
