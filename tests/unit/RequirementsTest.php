@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use TheFrosty\SatisPressEddLicensing\Requirements;
 use WP_UnitTestCase;
 use function add_filter;
+use const UNMET_WHEN_LOADED;
 
 /**
  * Tests for the SatisPress, EDD and Software Licensing checks.
@@ -57,6 +58,15 @@ class RequirementsTest extends WP_UnitTestCase
     public function testSatisPress5IsAccepted(string $version): void
     {
         $this->assertTrue($this->getRequirements($version, true, true)->areMet());
+    }
+
+    /**
+     * Software Licensing only adds its functions after the plugin checks the requirements. SatisPress isn't active in
+     * these tests.
+     */
+    public function testSoftwareLicensingIsFoundBeforeItAddsItsFunctions(): void
+    {
+        $this->assertSame(['SatisPress'], UNMET_WHEN_LOADED);
     }
 
     /**

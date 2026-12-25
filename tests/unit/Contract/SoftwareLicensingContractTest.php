@@ -93,14 +93,15 @@ class SoftwareLicensingContractTest extends WP_UnitTestCase
     }
 
     /**
-     * Create a license with the documented `EDD_SL_License::create()`.
+     * Create a license for an order, with the documented `EDD_SL_License::create()`.
      * @param array<string, mixed> $options Options: parent_license_id, activation_limit, license_length,
      *     expiration_date, is_lifetime.
      */
     private function createLicense(int $download_id, array $options = []): EDD_SL_License
     {
+        $order_id = edd_add_order(['email' => 'customer@example.org', 'status' => 'complete']);
         $license = new EDD_SL_License();
-        $license->create($download_id, 0, false, 0, $options);
+        $license->create($download_id, $order_id, false, 0, $options);
 
         return $license;
     }
