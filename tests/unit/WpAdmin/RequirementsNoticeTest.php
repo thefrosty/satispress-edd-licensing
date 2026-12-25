@@ -15,7 +15,7 @@ use WP_UnitTestCase;
 class RequirementsNoticeTest extends WP_UnitTestCase
 {
 
-    private const array ERRORS = ['First problem.', 'Second <problem>.'];
+    private const array UNMET = ['First plugin', 'Second <plugin>'];
 
     public function testNoticesRenderOnAdminNoticeHooks(): void
     {
@@ -31,19 +31,18 @@ class RequirementsNoticeTest extends WP_UnitTestCase
             do_action($hook);
             $output = (string)\ob_get_clean();
 
-            $this->assertStringContainsString('First problem.', $output, $hook);
+            $this->assertStringContainsString('First plugin', $output, $hook);
         }
     }
 
-    public function testRendersEachErrorEscaped(): void
+    public function testListsEveryRequirementInOneNotice(): void
     {
         $this->setAdministrator();
 
         $output = $this->render();
 
-        $this->assertSame(2, substr_count($output, 'notice-error'));
-        $this->assertStringContainsString('First problem.', $output);
-        $this->assertStringContainsString('Second &lt;problem&gt;.', $output);
+        $this->assertSame(1, substr_count($output, 'notice-error'));
+        $this->assertStringContainsString('<li>First plugin</li><li>Second &lt;plugin&gt;</li>', $output);
     }
 
     public function testHiddenFromUsersWhoCannotActivatePlugins(): void
@@ -54,22 +53,22 @@ class RequirementsNoticeTest extends WP_UnitTestCase
     }
 
     /**
-     * Requirements with the test's messages.
+     * Requirements that aren't met.
      */
     private function getRequirements(): Requirements
     {
-        return new class (self::ERRORS) extends Requirements {
+        return new class (self::UNMET) extends Requirements {
 
             /**
-             * @param string[] $errors Messages.
+             * @param string[] $unmet Unmet requirements.
              */
-            public function __construct(private readonly array $errors)
+            public function __construct(private readonly array $unmet)
             {
             }
 
-            public function getErrors(): array
+            public function getUnmet(): array
             {
-                return $this->errors;
+                return $this->unmet;
             }
         };
     }

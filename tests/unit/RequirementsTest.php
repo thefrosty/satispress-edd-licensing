@@ -23,16 +23,16 @@ class RequirementsTest extends WP_UnitTestCase
         $requirements = $this->getRequirements(Requirements::MINIMUM_SATISPRESS_VERSION, true, true);
 
         $this->assertTrue($requirements->areMet());
-        $this->assertSame([], $requirements->getErrors());
+        $this->assertSame([], $requirements->getUnmet());
     }
 
     public static function unmetProvider(): array
     {
         return [
-            'SatisPress missing' => [null, true, true, 'requires SatisPress to be installed'],
-            'SatisPress too old' => ['4.2.1', true, true, 'requires SatisPress ' . Requirements::MINIMUM_SATISPRESS_VERSION],
-            'EDD missing' => [Requirements::MINIMUM_SATISPRESS_VERSION, false, true, 'requires Easy Digital Downloads'],
-            'Software Licensing missing' => [Requirements::MINIMUM_SATISPRESS_VERSION, true, false, 'requires EDD Software Licensing'],
+            'SatisPress missing' => [null, true, true, 'SatisPress'],
+            'SatisPress too old' => ['4.2.1', true, true, 'SatisPress ' . Requirements::MINIMUM_SATISPRESS_VERSION . ' or later (you have 4.2.1)'],
+            'EDD missing' => [Requirements::MINIMUM_SATISPRESS_VERSION, false, true, 'Easy Digital Downloads'],
+            'Software Licensing missing' => [Requirements::MINIMUM_SATISPRESS_VERSION, true, false, 'EDD Software Licensing'],
         ];
     }
 
@@ -40,16 +40,15 @@ class RequirementsTest extends WP_UnitTestCase
     public function testUnmetRequirementIsReported(?string $version, bool $edd, bool $licensing, string $message): void
     {
         $requirements = $this->getRequirements($version, $edd, $licensing);
-        $errors = $requirements->getErrors();
+        $unmet = $requirements->getUnmet();
 
         $this->assertFalse($requirements->areMet());
-        $this->assertCount(1, $errors);
-        $this->assertStringContainsString($message, $errors[0]);
+        $this->assertSame([$message], $unmet);
     }
 
     public function testEveryUnmetRequirementIsReported(): void
     {
-        $this->assertCount(3, $this->getRequirements(null, false, false)->getErrors());
+        $this->assertCount(3, $this->getRequirements(null, false, false)->getUnmet());
     }
 
     #[TestWith(['5.0.0-RC1'])]
@@ -68,11 +67,11 @@ class RequirementsTest extends WP_UnitTestCase
         $translations = new MockAction();
         add_filter('gettext_satispress-edd-licensing', [$translations, 'filter']);
 
-        $this->assertFalse($this->getRequirements(null, false, false)->areMet());
+        $this->assertFalse($this->getRequirements('4.2.1', false, false)->areMet());
         $this->assertSame(0, $translations->get_call_count());
 
-        $this->getRequirements(null, false, false)->getErrors();
-        $this->assertSame(3, $translations->get_call_count());
+        $this->getRequirements('4.2.1', false, false)->getUnmet();
+        $this->assertSame(1, $translations->get_call_count());
     }
 
     private function getRequirements(?string $version, bool $edd, bool $licensing): Requirements
