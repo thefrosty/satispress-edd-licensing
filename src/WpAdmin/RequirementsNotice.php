@@ -6,8 +6,13 @@ namespace TheFrosty\SatisPressEddLicensing\WpAdmin;
 
 use TheFrosty\SatisPressEddLicensing\Requirements;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
+use function _n;
+use function array_map;
+use function count;
 use function current_user_can;
 use function esc_html;
+use function implode;
+use function sprintf;
 use function wp_admin_notice;
 
 /**
@@ -24,7 +29,7 @@ class RequirementsNotice extends AbstractHookProvider
 
     /**
      * RequirementsNotice constructor.
-     * @param Requirements $requirements The requirements, whose messages are only translated when they're shown.
+     * @param Requirements $requirements The requirements. They're only translated when the notice is shown.
      */
     public function __construct(private readonly Requirements $requirements)
     {
@@ -40,7 +45,7 @@ class RequirementsNotice extends AbstractHookProvider
     }
 
     /**
-     * Render one error notice per unmet requirement.
+     * Render one error notice that lists the unmet requirements.
      */
     public function render(): void
     {
@@ -48,8 +53,20 @@ class RequirementsNotice extends AbstractHookProvider
             return;
         }
 
-        foreach ($this->requirements->getErrors() as $error) {
-            wp_admin_notice(esc_html($error), ['type' => 'error']);
-        }
+        $unmet = $this->requirements->getUnmet();
+        $message = sprintf(
+            '<p>%s</p><ul class="ul-disc"><li>%s</li></ul>',
+            esc_html(
+                _n(
+                    'SatisPress EDD Licensing is not running. This plugin needs to be active:',
+                    'SatisPress EDD Licensing is not running. These plugins need to be active:',
+                    count($unmet),
+                    'satispress-edd-licensing'
+                )
+            ),
+            implode('</li><li>', array_map(esc_html(...), $unmet))
+        );
+
+        wp_admin_notice($message, ['paragraph_wrap' => false, 'type' => 'error']);
     }
 }

@@ -38,46 +38,34 @@ class Requirements
     private const array VERSION_CONSTANTS = ['TheFrosty\SatisPress\VERSION', 'SatisPress\VERSION'];
 
     /**
-     * Messages for each unmet requirement. They're translated, so don't call this before the `init` action.
+     * The plugins that aren't active, or too old. This can be translated, so don't call it before the `init` action.
      * @return string[]
      */
-    public function getErrors(): array
+    public function getUnmet(): array
     {
-        $errors = [];
+        $unmet = [];
         $version = $this->getSatisPressVersion();
 
         if ($version === null) {
-            $errors[] = __(
-                'SatisPress EDD Licensing requires SatisPress to be installed and active.',
-                'satispress-edd-licensing'
-            );
+            $unmet[] = 'SatisPress';
         } elseif (!$this->isSupportedVersion($version)) {
-            $errors[] = sprintf(
+            $unmet[] = sprintf(
                 /* translators: 1: Required SatisPress version, 2: Installed SatisPress version. */
-                __(
-                    'SatisPress EDD Licensing requires SatisPress %1$s or later. You have %2$s.',
-                    'satispress-edd-licensing'
-                ),
+                __('SatisPress %1$s or later (you have %2$s)', 'satispress-edd-licensing'),
                 self::MINIMUM_SATISPRESS_VERSION,
                 $version
             );
         }
 
         if (!$this->isEasyDigitalDownloadsActive()) {
-            $errors[] = __(
-                'SatisPress EDD Licensing requires Easy Digital Downloads to be active.',
-                'satispress-edd-licensing'
-            );
+            $unmet[] = 'Easy Digital Downloads';
         }
 
         if (!$this->isSoftwareLicensingActive()) {
-            $errors[] = __(
-                'SatisPress EDD Licensing requires EDD Software Licensing to be active.',
-                'satispress-edd-licensing'
-            );
+            $unmet[] = 'EDD Software Licensing';
         }
 
-        return $errors;
+        return $unmet;
     }
 
     /**
