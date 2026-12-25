@@ -12,7 +12,7 @@ It runs on the store, next to SatisPress, Easy Digital Downloads and EDD Softwar
 
 - PHP 8.4+, WordPress 7.0+.
 - SatisPress `Requirements::MINIMUM_SATISPRESS_VERSION` or later ([thefrosty/satispress](https://github.com/thefrosty/satispress), not cedaro/satispress). It's enforced with the `Requires Plugins: satispress` header plus a version check.
-- Easy Digital Downloads (or EDD Pro) and EDD Software Licensing, checked at runtime in `Requirements`, because their folder names vary.
+- Easy Digital Downloads (or EDD Pro) and EDD Software Licensing, checked at runtime in `Requirements`, because their folder names vary. Software Licensing is found by its `EDD_SL_VERSION` constant: `edd_software_licensing()` doesn't exist before `plugins_loaded` priority 10. The stand-ins in `tests` have the same timing.
 - `composer.json` requires SatisPress, which Composer installs as a plugin, so Composer stores get both. The release zip must not have a second copy of it: the workflows build it with `without: thefrosty/satispress`.
 
 ## Layout

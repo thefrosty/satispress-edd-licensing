@@ -33,6 +33,11 @@ class Requirements
     private const string PRE_RELEASE_SUFFIX = '-dev';
 
     /**
+     * Constant with Software Licensing's version.
+     */
+    private const string SOFTWARE_LICENSING_CONSTANT = 'EDD_SL_VERSION';
+
+    /**
      * Constants with SatisPress' version. The second one is SatisPress 4's, for the message to update.
      */
     private const array VERSION_CONSTANTS = ['TheFrosty\SatisPress\VERSION', 'SatisPress\VERSION'];
@@ -106,12 +111,13 @@ class Requirements
     }
 
     /**
-     * Whether EDD Software Licensing is active.
+     * Whether EDD Software Licensing is active. It only adds its functions on `plugins_loaded` priority 10, after this
+     * is checked, so look for the constant from its main file.
      * @return bool
      */
     protected function isSoftwareLicensingActive(): bool
     {
-        return function_exists('edd_software_licensing');
+        return defined(self::SOFTWARE_LICENSING_CONSTANT);
     }
 
     /**

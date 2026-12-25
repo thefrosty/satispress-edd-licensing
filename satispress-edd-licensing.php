@@ -41,7 +41,8 @@ if (is_readable(__DIR__ . '/vendor/autoload.php')) {
     require_once __DIR__ . '/vendor/autoload.php';
 }
 
-// Every plugin is loaded by now, so EDD, Software Licensing and SatisPress can be checked.
-// Priority 1 runs before SatisPress composes its container (priority 5).
+// Every plugin's main file is loaded by now, so SatisPress, EDD and Software Licensing can be checked.
+// Priority 1 runs before SatisPress composes its container (priority 5), and before Software Licensing adds its
+// functions (priority 10).
 // No arguments: WordPress would otherwise pass an empty string, in place of the default file.
 add_action('plugins_loaded', Bootstrap::init(...), 1, 0);
