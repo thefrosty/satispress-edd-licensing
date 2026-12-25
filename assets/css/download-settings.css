@@ -16,3 +16,8 @@
   max-width: none;
   width: 100%;
 }
+
+#satispress_edd_composer .notice {
+  margin: 12px 0 4px;
+  padding: 8px 12px;
+}

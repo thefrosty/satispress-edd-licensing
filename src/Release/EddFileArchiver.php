@@ -45,10 +45,12 @@ class EddFileArchiver
      * EddFileArchiver constructor.
      * @param ReleaseManager $release_manager SatisPress release manager.
      * @param LoggerInterface $logger SatisPress logger.
+     * @param iterable $validators SatisPress' `ArtifactValidator` objects.
      */
     public function __construct(
         private readonly ReleaseManager $release_manager,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly iterable $validators
     ) {
     }
 
@@ -70,10 +72,7 @@ class EddFileArchiver
             return true;
         }
 
-        $transient = $this->getTransientKey(
-            "{$package->getSlug()}|{$version}|{$file_url}",
-            self::TRANSIENT_FAILED
-        );
+        $transient = $this->getFailedTransient($package, $version, $file_url);
 
         if ($this->getTransient($transient) !== false) {
             return false;
@@ -100,6 +99,39 @@ class EddFileArchiver
     }
 
     /**
+     * Whether a release is archived, or can be. This doesn't archive it.
+     * @param Package $package SatisPress package.
+     * @param string $version Release version.
+     * @param string $file_url URL of the download file.
+     * @return ReleaseStatus
+     */
+    public function getStatus(Package $package, string $version, string $file_url): ReleaseStatus
+    {
+        $release = new Release($package, $version, $file_url);
+        $path = $this->getLocalPath($file_url);
+
+        return match (true) {
+            $this->release_manager->exists($release) => ReleaseStatus::Available,
+            $path !== null => $this->isValid($path, $release) ? ReleaseStatus::Pending : ReleaseStatus::InvalidFile,
+            $this->getTransient($this->getFailedTransient($package, $version, $file_url)) !== false
+                => ReleaseStatus::FailedDownload,
+            default => ReleaseStatus::Pending,
+        };
+    }
+
+    /**
+     * Key of the transient that says a file couldn't be archived.
+     * @param Package $package SatisPress package.
+     * @param string $version Release version.
+     * @param string $file_url URL of the download file.
+     * @return string
+     */
+    protected function getFailedTransient(Package $package, string $version, string $file_url): string
+    {
+        return $this->getTransientKey("{$package->getSlug()}|{$version}|{$file_url}", self::TRANSIENT_FAILED);
+    }
+
+    /**
      * The file's path on disk when it's in the uploads folder, which includes EDD's protected `edd` folder.
      * @param string $file_url URL of the download file.
      * @return string|null
@@ -121,5 +153,26 @@ class EddFileArchiver
         }
 
         return is_file($path) ? $path : null;
+    }
+
+    /**
+     * Whether SatisPress accepts the file.
+     * @param string $path Absolute path of the file.
+     * @param Release $release Release.
+     * @return bool
+     */
+    protected function isValid(string $path, Release $release): bool
+    {
+        try {
+            foreach ($this->validators as $validator) {
+                if (!$validator->validate($path, $release)) {
+                    return false;
+                }
+            }
+        } catch (SatispressException) {
+            return false;
+        }
+
+        return true;
     }
 }

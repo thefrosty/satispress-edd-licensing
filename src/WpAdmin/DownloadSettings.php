@@ -36,6 +36,14 @@ class DownloadSettings extends AbstractHookProvider
     public const string STYLE_HANDLE = 'satispress-edd-download-settings';
 
     /**
+     * DownloadSettings constructor.
+     * @param ReleaseNotice $notice Release status messages.
+     */
+    public function __construct(private readonly ReleaseNotice $notice)
+    {
+    }
+
+    /**
      * Add class hooks.
      */
     public function addHooks(): void
@@ -104,7 +112,10 @@ class DownloadSettings extends AbstractHookProvider
         $manager = new PostMetaManager(
             self::BOX_ID,
             __('Composer (SatisPress)', 'satispress-edd-licensing'),
-            null,
+            [
+                ReleaseStatusField::ID => new ReleaseStatusField($this->notice),
+                ...FieldsRegistrar::all(PostMetaManager::OBJECT_TYPE)[ComposerSettings::POST_TYPE] ?? [],
+            ],
             ComposerSettings::POST_TYPE,
             MetaBoxContext::SIDE
         );

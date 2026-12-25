@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Creates two products that are served through Composer, and license keys for the first one.
- * Run with `wp eval-file`.
+ * Creates two products that are served through Composer, license keys for the first one, and a product without a
+ * version. Run with `wp eval-file`.
  */
 
 $uploads = wp_get_upload_dir();
@@ -29,6 +29,9 @@ foreach (['premium-plugin' => '1.2.0', 'other-plugin' => '2.0.0'] as $slug => $v
         1 => ['index' => '0', 'name' => $slug, 'file' => "{$uploads['baseurl']}/{$file}", 'condition' => 'all'],
     ]);
 }
+
+$unversioned = wp_insert_post(['post_status' => 'publish', 'post_title' => 'Unversioned Plugin', 'post_type' => 'download']);
+update_post_meta($unversioned, '_satispress_edd_enabled', 'yes');
 
 $license = ['download_id' => $ids['premium-plugin'], 'child_licenses' => [], 'is_lifetime' => false];
 update_option('ci_licenses', [

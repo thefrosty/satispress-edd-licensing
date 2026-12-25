@@ -11,11 +11,13 @@ use TheFrosty\SatisPress\ReleaseManager;
 use TheFrosty\SatisPress\Repository\ManagedPackages;
 use TheFrosty\SatisPress\Repository\PackageRepository;
 use TheFrosty\SatisPress\Storage\Local;
+use TheFrosty\SatisPress\Validator\ArtifactValidator;
 use TheFrosty\SatisPress\Validator\HiddenDirectoryValidator;
 use TheFrosty\SatisPress\Validator\ZipValidator;
 use TheFrosty\SatisPressEddLicensing\Edd\ComposerDownloads;
 use TheFrosty\SatisPressEddLicensing\Edd\ComposerSettings;
 use TheFrosty\SatisPressEddLicensing\Edd\SoftwareLicensing;
+use TheFrosty\SatisPressEddLicensing\Release\DownloadReleases;
 use TheFrosty\SatisPressEddLicensing\Release\EddFileArchiver;
 use TheFrosty\SatisPressEddLicensing\Repository\EddDownloads;
 use TheFrosty\WpUtilities\PostMeta\Fields\Checkbox;
@@ -62,14 +64,33 @@ trait PackageTestTrait
     protected function getReleaseManager(): ReleaseManager
     {
         $archiver = new Archiver(new NullLogger())
-            ->registerValidators([new ZipValidator(), new HiddenDirectoryValidator()]);
+            ->registerValidators($this->getValidators());
 
         return new ReleaseManager($this->getStorage(), $archiver);
     }
 
+    /**
+     * SatisPress' validators.
+     * @return ArtifactValidator[]
+     */
+    protected function getValidators(): array
+    {
+        return [new ZipValidator(), new HiddenDirectoryValidator()];
+    }
+
+    protected function getReleases(): DownloadReleases
+    {
+        return new DownloadReleases(
+            new PackageFactory($this->getReleaseManager()),
+            $this->getArchiver(),
+            new ComposerSettings(),
+            new SoftwareLicensing()
+        );
+    }
+
     protected function getArchiver(): EddFileArchiver
     {
-        return new EddFileArchiver($this->getReleaseManager(), new NullLogger());
+        return new EddFileArchiver($this->getReleaseManager(), new NullLogger(), $this->getValidators());
     }
 
     /**
@@ -77,17 +98,9 @@ trait PackageTestTrait
      */
     protected function getRepository(): PackageRepository
     {
-        $factory = new PackageFactory($this->getReleaseManager());
-        $settings = new ComposerSettings();
-        $downloads = new EddDownloads(
-            new ComposerDownloads($settings),
-            $factory,
-            $this->getArchiver(),
-            $settings,
-            new SoftwareLicensing()
-        );
+        $downloads = new EddDownloads(new ComposerDownloads(new ComposerSettings()), $this->getReleases());
 
-        return new ManagedPackages($downloads, $factory);
+        return new ManagedPackages($downloads, new PackageFactory($this->getReleaseManager()));
     }
 
     /**
