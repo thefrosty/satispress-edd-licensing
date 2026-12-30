@@ -22,6 +22,7 @@ use TheFrosty\SatisPressEddLicensing\Integration\PackageSource;
 use TheFrosty\SatisPressEddLicensing\RestApi\ReleaseStatusRoute;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\DownloadSettings;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\LicenseField;
+use TheFrosty\SatisPressEddLicensing\WpAdmin\OutdatedLibraryNotice;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\ReleaseNotice;
 use TheFrosty\SatisPressEddLicensing\WpAdmin\RequirementsNotice;
 use TheFrosty\WpUtilities\Plugin\Plugin;
@@ -106,6 +107,7 @@ class Bootstrap
             ->add($notice)
             ->add(new ReleaseStatusRoute($notice))
             ->add(new DownloadSettings($notice))
+            ->add(new OutdatedLibraryNotice())
             ->add($user)
             ->add(new LicensePermissions($context, $user, $downloads))
             ->add(new LicenseAuthentication(new LicenseServer(new Licenses(), $context, $user)));

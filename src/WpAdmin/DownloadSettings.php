@@ -105,7 +105,7 @@ class DownloadSettings extends AbstractHookProvider
             'single' => true,
         ], ComposerSettings::POST_TYPE);
 
-        if (!is_admin()) {
+        if (!is_admin() || OutdatedLibraryNotice::isOutdated()) {
             return;
         }
 
