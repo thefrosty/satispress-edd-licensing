@@ -46,6 +46,8 @@ class OutdatedLibraryNoticeTest extends WP_UnitTestCase
     {
         $target = get_temp_dir() . uniqid('old-library-', true);
         $link = WP_PLUGIN_DIR . '/old-library';
+        // A new WordPress install may not have the directory.
+        wp_mkdir_p(WP_PLUGIN_DIR);
         wp_mkdir_p($target);
         file_put_contents("$target/old-library.php", "<?php\n/* Plugin Name: Old Library */");
         symlink($target, $link);
