@@ -24,14 +24,14 @@ class ReleaseStatusRoute extends RegisterGetRoute
 {
 
     /**
-     * REST namespace.
-     */
-    public const string NAMESPACE = 'satispress-edd-licensing/v1';
-
-    /**
      * Request parameter with the EDD download ID.
      */
     public const string PARAM_ID = 'id';
+
+    /**
+     * REST namespace.
+     */
+    public const string ROUTE_NAMESPACE = 'satispress-edd-licensing/v1';
 
     /**
      * Route of a download's release status. `%s` is the download ID, or its pattern.
@@ -53,14 +53,14 @@ class ReleaseStatusRoute extends RegisterGetRoute
      */
     public static function getPath(int $download_id): string
     {
-        return '/' . self::NAMESPACE . sprintf(self::ROUTE, $download_id);
+        return '/' . self::ROUTE_NAMESPACE . sprintf(self::ROUTE, $download_id);
     }
 
     #[Override]
     public function initializeRoute(WP_REST_Server $server): void
     {
         $this->registerRoute(
-            self::NAMESPACE,
+            self::ROUTE_NAMESPACE,
             sprintf(self::ROUTE, '(?P<' . self::PARAM_ID . '>\d+)'),
             [$this, 'getStatus'],
             ['permission_callback' => [$this, 'canRead']]
